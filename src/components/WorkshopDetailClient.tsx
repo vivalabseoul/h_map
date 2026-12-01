@@ -14,6 +14,7 @@ import { isEventVisible, formatEventDate } from '@/lib/eventStatus';
 import CourseCard from './CourseCard';
 import ReviewSection from './ReviewSection';
 import styles from './DetailLayout.module.css';
+import WorkshopBookingCta from './WorkshopBookingCta';
 
 interface WorkshopDetailClientProps {
   workshop: Workshop;
@@ -373,7 +374,7 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
           </div>
 
           {/* Courses / Workshops */}
-          <div style={{ marginTop: 'var(--space-6)', marginBottom: 'var(--space-6)' }}>
+          <div id="classes" style={{ marginTop: 'var(--space-6)', marginBottom: 'var(--space-6)', scrollMarginTop: '80px' }}>
             <h3 className={styles.sectionTitle}>
               {locale === 'ko' ? '수강 가능한 워크샵 & 클래스' : (t('workshop.courses') || 'Available Workshops')}
             </h3>
@@ -412,6 +413,9 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
           <ReviewSection workshopId={workshop.id} onReviewAdded={handleReviewAdded} />
         </div>
       </div>
+
+      {/* Booking entry point, directly above the nearby places */}
+      <WorkshopBookingCta courses={visibleCourses} region={workshop.region} />
 
       {/* 함께 둘러보기 좋은 곳 (Good places to explore together - Festivals prioritized first) */}
       {nearbyPlaces.length > 0 && (

@@ -5,14 +5,23 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
 import { getWorkshopsByOwner, getCoursesByInstructor, getWorkshopVisitorStats } from '@/lib/database';
 import type { Workshop } from '@/types';
+import Link from '@/components/LocalizedLink';
 
 const ITEMS_PER_PAGE = 10;
+
+const CLASS_HINT: Record<string, { title: string; desc: string; cta: string }> = {
+  ko: { title: '클래스를 등록하면 예약을 받을 수 있어요', desc: '아직 열려 있는 클래스가 없는 스튜디오예요.', cta: '클래스 등록하기' },
+  en: { title: 'Add a class to start taking bookings', desc: 'These studios have no open class yet.', cta: 'Add a class' },
+  ja: { title: 'クラスを登録すると予約を受け付けられます', desc: 'まだ開講中のクラスがないスタジオです。', cta: 'クラスを登録' },
+  zh: { title: '添加课程即可开始接受预约', desc: '这些工坊目前还没有开放的课程。', cta: '添加课程' },
+};
 
 export default function InstructorDashboard() {
   const { locale, t } = useLanguage();
   const { user } = useAuth();
   const [stats, setStats] = useState({ workshops: 0, courses: 0, applicants: 0 });
   const [myWorkshops, setMyWorkshops] = useState<Workshop[]>([]);
+  const [studiosWithoutClass, setStudiosWithoutClass] = useState<Workshop[]>([]);
   const [visitorStats, setVisitorStats] = useState<Record<string, { pv: number; uv: number }>>({});
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -29,6 +38,8 @@ export default function InstructorDashboard() {
         applicants: courses.reduce((acc, c) => acc + c.currentParticipants, 0),
       });
       setMyWorkshops(workshops);
+      const withOpenClass = new Set(courses.filter((c) => c.status === 'open').map((c) => c.workshopId));
+      setStudiosWithoutClass(workshops.filter((w) => !withOpenClass.has(w.id)));
 
       const end = new Date();
       const start = new Date();
@@ -63,6 +74,24 @@ export default function InstructorDashboard() {
           <p>Welcome back, {user?.displayName || 'Instructor'}!</p>
         </div>
       </div>
+
+      {studiosWithoutClass.length > 0 && (
+        <div style={{ margin: '0 0 var(--space-6)', padding: 'var(--space-4)', borderRadius: 'var(--radius-lg)', border: '1px solid #fcd9cd', background: '#fff4ef', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+          <div>
+            <strong style={{ display: 'block', marginBottom: '4px' }}>
+              {CLASS_HINT[locale]?.title || CLASS_HINT.en.title}
+            </strong>
+            <span style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>
+              {studiosWithoutClass.map((w) => w.name[locale] || w.name.ko || w.name.en).join(', ')}
+              {' — '}
+              {CLASS_HINT[locale]?.desc || CLASS_HINT.en.desc}
+            </span>
+          </div>
+          <Link href="/instructor/courses/new" className="btn btn-primary">
+            {CLASS_HINT[locale]?.cta || CLASS_HINT.en.cta}
+          </Link>
+        </div>
+      )}
 
       <div className="stats-grid">
         {statCards.map((stat) => (
