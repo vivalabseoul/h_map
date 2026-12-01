@@ -1,9 +1,9 @@
 'use client';
 import React, { useEffect } from 'react';
-import { CheckCircle, XCircle, AlertTriangle, X } from 'lucide-react';
+import { CheckCircle, XCircle, AlertTriangle, Bell, X } from 'lucide-react';
 import styles from './Toast.module.css';
 
-export type ToastType = 'success' | 'error' | 'warning';
+export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
 interface ToastProps {
   message: string;
@@ -22,6 +22,7 @@ export default function Toast({ message, type, onClose, duration = 4000 }: Toast
     success: <CheckCircle size={18} />,
     error: <XCircle size={18} />,
     warning: <AlertTriangle size={18} />,
+    info: <Bell size={18} />,
   };
 
   return (

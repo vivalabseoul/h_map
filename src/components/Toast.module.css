@@ -27,6 +27,10 @@
   border-left-color: var(--color-warning);
 }
 
+.info {
+  border-left-color: var(--color-accent);
+}
+
 .icon {
   flex-shrink: 0;
 }
@@ -34,6 +38,7 @@
 .success .icon { color: var(--color-success); }
 .error .icon { color: var(--color-danger); }
 .warning .icon { color: var(--color-warning); }
+.info .icon { color: var(--color-accent); }
 
 .message {
   font-size: var(--font-size-sm);
@@ -51,4 +56,13 @@
 
 .close:hover {
   color: var(--color-text-primary);
+}
+
+/* Phones: use the width of the screen instead of sticking out of it */
+@media (max-width: 480px) {
+  .toast {
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
 }

@@ -22,6 +22,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Push notifications: small status-bar icon, accent colour and the channel the server sends to -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_notification" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notification_accent" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="booking" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -41,4 +46,7 @@
     
     <!-- Camera Permissions -->
     <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- Push notifications (Android 13+ asks the user at run time) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>

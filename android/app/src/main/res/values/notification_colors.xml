@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Accent colour of push notifications (the studio coral of the map) -->
+    <color name="notification_accent">#FA7E55</color>
+</resources>

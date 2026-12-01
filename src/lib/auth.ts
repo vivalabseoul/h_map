@@ -172,6 +172,13 @@ export async function registerWithEmail(
 export async function signOutUser(): Promise<void> {
   if (!supabase) return;
   try {
+    // This phone should stop getting this account's pushes (needs the session, so it comes first)
+    const { unregisterPushToken } = await import('./push');
+    await unregisterPushToken();
+  } catch {
+    // never block signing out
+  }
+  try {
     await supabase.auth.signOut();
   } catch (error) {
     console.error('Sign out error:', error);

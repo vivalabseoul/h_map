@@ -1,33 +1,29 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
 import { Bell } from 'lucide-react';
-import Link from '@/components/LocalizedLink';
 import { useAuth } from '@/context/AuthContext';
-import { getNotificationsByUser, markNotificationAsRead } from '@/lib/database';
+import { useLanguage } from '@/context/LanguageContext';
+import { useNotifications } from '@/hooks/useNotifications';
+import { NEW_NOTIFICATION_TOAST_MS, toastText } from '@/lib/notificationsLive';
 import type { AppNotification } from '@/types';
+import Toast from './Toast';
 import styles from './Header.module.css';
+
+const LOCALES = ['ko', 'en', 'ja', 'zh'];
+
+/** "/my/bookings" -> "/ko/my/bookings"; an already localized path is kept. */
+function localizedHref(link: string | undefined | null, locale: string): string | null {
+  if (!link || !link.startsWith('/') || link.startsWith('//')) return null;
+  const first = link.split('/')[1];
+  return LOCALES.includes(first) ? link : `/${locale}${link === '/' ? '' : link}`;
+}
 
 export default function NotificationBell() {
   const { user } = useAuth();
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const { locale } = useLanguage();
+  const { notifications, unreadCount, latestNew, dismissLatestNew, markRead } = useNotifications(user?.id);
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const fetchNotifications = async () => {
-      if (!user) return;
-      const data = await getNotificationsByUser(user.id);
-      setNotifications(data);
-      const unread = data.filter(n => !n.isRead).length;
-      setUnreadCount(unread);
-    };
-
-    if (user) {
-      fetchNotifications();
-      // Polling could be added here or real-time subscription via Supabase
-    }
-  }, [user]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -39,21 +35,27 @@ export default function NotificationBell() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleNotificationClick = async (notification: AppNotification) => {
-    if (!notification.isRead) {
-      await markNotificationAsRead(notification.id);
-      setNotifications(prev => prev.map(n => n.id === notification.id ? { ...n, isRead: true } : n));
-      setUnreadCount(prev => Math.max(0, prev - 1));
-    }
+  // Mark it read first, then go: the page is loaded afresh, which would cancel a request still in flight
+  const open = async (event: React.MouseEvent, notification: AppNotification) => {
+    event.preventDefault();
+    const href = localizedHref(notification.linkUrl, locale);
     setIsOpen(false);
+    if (!notification.isRead) {
+      try {
+        await markRead(notification.id);
+      } catch {
+        // going to the page matters more than the read mark
+      }
+    }
+    if (href) window.location.assign(href);
   };
 
   if (!user) return null;
 
   return (
     <div className={styles.notificationWrapper} ref={dropdownRef}>
-      <button 
-        className={styles.bellButton} 
+      <button
+        className={styles.bellButton}
         onClick={() => setIsOpen(!isOpen)}
         aria-label="Notifications"
       >
@@ -72,23 +74,32 @@ export default function NotificationBell() {
             {notifications.length === 0 ? (
               <div className={styles.emptyNotification}>새로운 알림이 없습니다.</div>
             ) : (
-              notifications.map(notification => (
-                <Link
+              notifications.map((notification) => (
+                <a
                   key={notification.id}
-                  href={notification.linkUrl || '#'}
+                  href={localizedHref(notification.linkUrl, locale) || '#'}
                   className={`${styles.notificationItem} ${!notification.isRead ? styles.unread : ''}`}
-                  onClick={() => handleNotificationClick(notification)}
+                  onClick={(e) => open(e, notification)}
                 >
                   <div className={styles.notificationTitle}>{notification.title}</div>
                   <div className={styles.notificationMessage}>{notification.message}</div>
                   <div className={styles.notificationTime}>
                     {new Date(notification.createdAt).toLocaleDateString()}
                   </div>
-                </Link>
+                </a>
               ))
             )}
           </div>
         </div>
+      )}
+
+      {latestNew && !isOpen && (
+        <Toast
+          type="info"
+          message={toastText(latestNew)}
+          duration={NEW_NOTIFICATION_TOAST_MS}
+          onClose={dismissLatestNew}
+        />
       )}
     </div>
   );
