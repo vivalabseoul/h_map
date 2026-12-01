@@ -130,7 +130,14 @@ function AdBody({ ad, variant }: { ad: ResolvedAd; variant: Variant }) {
 }
 
 /** How an ad looks on the site, without links or counting. Used for the preview in the admin form. */
-export function AdPreview({ ad, variant }: { ad: ResolvedAd; variant: Exclude<Variant, 'nearby'> }) {
+export function AdPreview({ ad, variant }: { ad: ResolvedAd; variant: Variant }) {
+  if (variant === 'nearby') {
+    return (
+      <div className={styles.nearbyCard} style={{ flex: 1, minWidth: 0 }}>
+        <AdBody ad={ad} variant="nearby" />
+      </div>
+    );
+  }
   return (
     <div
       style={{

@@ -22,7 +22,7 @@ import {
 } from '@/lib/ads';
 import type { Locale, Workshop } from '@/types';
 import AdminModal, { Field, FieldRow, FormSection } from '@/components/admin/AdminModal';
-import { AdPreview } from '@/components/ads/AdSlot';
+import AdSlotMock from '@/components/admin/AdSlotMock';
 
 interface AdRow {
   id: string;
@@ -194,6 +194,17 @@ export default function AdminAdsPage() {
     };
     return resolveAd(item, tab);
   }, [form, advertisers, workshops, tab]);
+
+  const selectedAdvertiser = form ? advertisers.find((a) => a.id === form.advertiserId) : undefined;
+  const sampleAd = {
+    id: 'sample',
+    title: '겨울 한정 캔들 만들기 체험',
+    body: '따뜻한 겨울 저녁, 나만의 향을 담아 보세요.',
+    href: null,
+    external: false,
+    advertiserName: selectedAdvertiser?.name || '광고주 이름',
+    advertiserType: selectedAdvertiser?.type || ('partner_business' as AdvertiserType),
+  };
 
   const save = async () => {
     if (!form || !supabase) return;
@@ -452,12 +463,16 @@ export default function AdminAdsPage() {
             </Field>
           </FormSection>
 
-          <FormSection title="5. 미리보기" hint={`사이트에서 이렇게 보여요 (${LOCALE_LABEL[tab]}). 광고에는 자동으로 “추천” 표시가 붙어요.`}>
-            {preview ? (
-              <AdPreview ad={preview} variant={form.audience === 'workshop_owner' ? 'owner' : 'card'} />
-            ) : (
-              <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>제목이나 광고주를 입력하면 여기에 보여요.</p>
-            )}
+          <FormSection
+            title="5. 이 자리에서는 이렇게 보여요"
+            hint={`선택한 위치(${AD_SLOT_LABEL_KO[form.slotKey]})의 화면이에요. 점선이 광고가 들어가는 자리예요. 광고에는 자동으로 “추천” 표시가 붙어요. 아래 내용은 ${LOCALE_LABEL[tab]} 기준이에요.`}
+          >
+            <AdSlotMock
+              slotKey={form.slotKey}
+              ad={preview ?? sampleAd}
+              advertiserType={advertisers.find((x) => x.id === form.advertiserId)?.type || 'partner_business'}
+              isSample={!preview}
+            />
           </FormSection>
 
           <FormSection title="6. 상태">
