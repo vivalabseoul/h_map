@@ -3,7 +3,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { MapPin, Calendar, Clock, X, CheckCircle2 } from 'lucide-react';
 import type { Course, Workshop } from '@/types';
-import { useLanguage, useLocalizedRouter } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
 import { useModalHistory } from '@/hooks/useModalHistory';
 import { getWorkshopById, getBookedParticipants, bookCourse } from '@/lib/database';
@@ -37,7 +37,6 @@ const ERROR_KEYS: Record<string, string> = {
 export default function BookingModal({ course, onClose }: BookingModalProps) {
   const { t, locale } = useLanguage();
   const { user, loading: authLoading } = useAuth();
-  const router = useLocalizedRouter();
 
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedTime, setSelectedTime] = useState('');
@@ -51,6 +50,12 @@ export default function BookingModal({ course, onClose }: BookingModalProps) {
   const [result, setResult] = useState<{ status: string } | null>(null);
 
   const handleClose = useCallback(() => onClose(), [onClose]);
+
+  // Leaving for another page: do a plain page load instead of closing the modal first.
+  // Closing runs history.back() (the modal added a history entry), which would cancel a client-side push.
+  const goTo = (path: string) => {
+    window.location.assign(`/${locale}${path}`);
+  };
   useModalHistory(true, handleClose);
 
   useEffect(() => {
@@ -109,7 +114,9 @@ export default function BookingModal({ course, onClose }: BookingModalProps) {
       setResult(res);
     } catch (err) {
       const code = err instanceof Error ? err.message : '';
-      setError(ERROR_KEYS[code] ? t(ERROR_KEYS[code]) : t('booking.alert_booking_error'));
+      if (!ERROR_KEYS[code]) console.error('book_course failed:', err);
+      // Known failures get a friendly message; anything unexpected also shows a short reason so it can be reported
+      setError(ERROR_KEYS[code] ? t(ERROR_KEYS[code]) : `${t('booking.alert_booking_error')}${code ? ` (${code.slice(0, 120)})` : ''}`);
       // The slot may have just filled up: refresh the remaining spots
       if (code === 'SLOT_FULL') {
         getBookedParticipants(course.id, selectedDate, selectedTime).then((booked) =>
@@ -147,7 +154,7 @@ export default function BookingModal({ course, onClose }: BookingModalProps) {
           </p>
           <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
             <button className="btn btn-secondary" style={{ flex: 1 }} onClick={onClose}>{t('common.close')}</button>
-            <button className="btn btn-primary" style={{ flex: 2 }} onClick={() => { onClose(); router.push('/my/bookings'); }}>
+            <button className="btn btn-primary" style={{ flex: 2 }} onClick={() => goTo('/my/bookings')}>
               {t('booking.view_my_bookings')}
             </button>
           </div>
@@ -163,7 +170,7 @@ export default function BookingModal({ course, onClose }: BookingModalProps) {
           <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-6)' }}>{t('booking.login_required_desc')}</p>
           <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
             <button className="btn btn-secondary" style={{ flex: 1 }} onClick={onClose}>{t('booking.cancel')}</button>
-            <button className="btn btn-primary" style={{ flex: 2 }} onClick={() => { onClose(); router.push('/login'); }}>
+            <button className="btn btn-primary" style={{ flex: 2 }} onClick={() => goTo('/login')}>
               {t('booking.login_button')}
             </button>
           </div>

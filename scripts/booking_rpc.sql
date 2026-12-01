@@ -20,9 +20,9 @@ AS $$
   SELECT COALESCE(SUM(participants), 0)::integer
   FROM public.bookings
   WHERE course_id = p_course_id
-    AND selected_date = p_date
-    AND selected_time = p_time
-    AND status IN ('pending', 'confirmed')
+    AND selected_date::text = p_date
+    AND left(selected_time::text, 5) = p_time
+    AND status::text IN ('pending', 'confirmed')
 $$;
 
 -- --------------------------------------------------------------------------
@@ -64,7 +64,7 @@ BEGIN
   IF COALESCE(c.is_private, false) AND c.instructor_id <> uid AND NOT public.is_admin() THEN
     RAISE EXCEPTION 'COURSE_NOT_FOUND';
   END IF;
-  IF c.status <> 'open' THEN RAISE EXCEPTION 'COURSE_CLOSED'; END IF;
+  IF c.status::text <> 'open' THEN RAISE EXCEPTION 'COURSE_CLOSED'; END IF;
 
   -- 입력값 검증
   p_name := btrim(COALESCE(p_name, ''));
@@ -86,8 +86,8 @@ BEGIN
     RAISE EXCEPTION 'INVALID_INPUT';
   END;
   IF p_date::date < today
-     OR p_date < left(c.start_date, 10)
-     OR (COALESCE(c.end_date, '') <> '' AND p_date > left(c.end_date, 10)) THEN
+     OR p_date < left(c.start_date::text, 10)
+     OR (COALESCE(left(c.end_date::text, 10), '') <> '' AND p_date > left(c.end_date::text, 10)) THEN
     RAISE EXCEPTION 'DATE_NOT_AVAILABLE';
   END IF;
 
@@ -105,8 +105,8 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM public.bookings
     WHERE course_id = p_course_id AND user_id = uid
-      AND selected_date = p_date AND selected_time = p_time
-      AND status IN ('pending', 'confirmed')
+      AND selected_date::text = p_date AND left(selected_time::text, 5) = p_time
+      AND status::text IN ('pending', 'confirmed')
   ) THEN
     RAISE EXCEPTION 'ALREADY_BOOKED';
   END IF;
@@ -119,8 +119,16 @@ BEGIN
 
   new_status := CASE WHEN COALESCE(c.auto_approve, false) THEN 'confirmed' ELSE 'pending' END;
 
+  -- jsonb_populate_record casts every value to the real column type (text / date / time / enum alike)
   INSERT INTO public.bookings (course_id, user_id, user_name, user_phone, status, selected_date, selected_time, participants)
-  VALUES (p_course_id, uid, p_name, p_phone, new_status, p_date, p_time, p_participants)
+  SELECT r.course_id, r.user_id, r.user_name, r.user_phone, r.status, r.selected_date, r.selected_time, r.participants
+  FROM jsonb_populate_record(
+    NULL::public.bookings,
+    jsonb_build_object(
+      'course_id', p_course_id, 'user_id', uid, 'user_name', p_name, 'user_phone', p_phone,
+      'status', new_status, 'selected_date', p_date, 'selected_time', p_time, 'participants', p_participants
+    )
+  ) AS r
   RETURNING id INTO new_id;
 
   -- 강사에게 알림
@@ -156,7 +164,7 @@ BEGIN
 
   SELECT * INTO b FROM public.bookings WHERE id = p_booking_id AND user_id = uid FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'BOOKING_NOT_FOUND'; END IF;
-  IF b.status NOT IN ('pending', 'confirmed') THEN RAISE EXCEPTION 'CANNOT_CANCEL'; END IF;
+  IF b.status::text NOT IN ('pending', 'confirmed') THEN RAISE EXCEPTION 'CANNOT_CANCEL'; END IF;
 
   UPDATE public.bookings SET status = 'cancelled' WHERE id = b.id;
 
@@ -167,7 +175,7 @@ BEGIN
       c.instructor_id,
       '예약 취소',
       COALESCE(b.user_name, '회원') || '님이 ' || COALESCE(c.title ->> 'ko', c.title ->> 'en', '') || ' '
-        || b.selected_date || ' ' || b.selected_time || ' 예약을 취소했습니다.',
+        || b.selected_date::text || ' ' || left(b.selected_time::text, 5) || ' 예약을 취소했습니다.',
       '/instructor/bookings',
       false
     );
