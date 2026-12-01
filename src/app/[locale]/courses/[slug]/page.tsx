@@ -2,7 +2,7 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import Link from '@/components/LocalizedLink';
 import { getWorkshops, getFleaMarkets } from '@/lib/database';
-import { isEventVisible } from '@/lib/eventStatus';
+import { isEventVisible, formatEventDate } from '@/lib/eventStatus';
 import type { Metadata } from 'next';
 import type { Locale } from '@/types';
 import SubPageLayout from '@/components/SubPageLayout';
@@ -130,7 +130,7 @@ export default async function CourseCurationPage({ params }: Props) {
                   {m.name[locale] || m.name.ko || m.name.en}
                 </h4>
                 <p style={{ fontSize: '0.85rem', color: 'var(--color-accent)', fontWeight: 600, margin: '0 0 8px 0' }}>
-                  📅 {m.date || 'Regular Event'}
+                  📅 {formatEventDate(m.date, locale)}
                 </p>
                 <Link
                   href={`/fleamarkets/${m.id}`}

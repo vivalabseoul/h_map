@@ -2,7 +2,7 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import Link from '@/components/LocalizedLink';
 import { getWorkshops, getFleaMarkets } from '@/lib/database';
-import { isEventVisible } from '@/lib/eventStatus';
+import { isEventVisible, formatEventDate } from '@/lib/eventStatus';
 import type { Metadata } from 'next';
 import type { Locale, Workshop, FleaMarket } from '@/types';
 import SubPageLayout from '@/components/SubPageLayout';
@@ -155,7 +155,7 @@ export default async function ProgrammaticExplorePage({ params }: Props) {
                   {m.name[locale] || m.name.en}
                 </h4>
                 <span style={{ fontSize: '0.8rem', color: 'var(--color-accent)', fontWeight: 600 }}>
-                  📅 {m.date || 'Regular Event'}
+                  📅 {formatEventDate(m.date, locale)}
                 </span>
               </Link>
             ))}

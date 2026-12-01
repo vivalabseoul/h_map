@@ -8,7 +8,8 @@ import { incrementVendorApplicationClick, getWorkshops } from '@/lib/database';
 import { getFallbackImage } from '@/lib/imageUtils';
 import type { FleaMarket, Workshop } from '@/types';
 import styles from './DetailLayout.module.css';
-import { getEventStatus } from '@/lib/eventStatus';
+import { getEventStatus, formatEventDate } from '@/lib/eventStatus';
+import EventStatusChip from '@/components/EventStatusChip';
 
 interface FleaMarketDetailClientProps {
   market: FleaMarket;
@@ -156,7 +157,8 @@ export default function FleaMarketDetailClient({ market }: FleaMarketDetailClien
       <div className={styles.infoGrid}>
         <div className={styles.infoItem}>
           <Calendar size={16} className={styles.infoIcon} />
-          <span style={{ color: 'var(--color-accent)', fontWeight: 600 }}>{market.date.replace(/20(\d{2})/g, '$1').replace(/-/g, '.')}</span>
+          <span style={{ color: 'var(--color-accent)', fontWeight: 600 }}>{formatEventDate(market.date, locale)}</span>
+          <EventStatusChip date={market.date} locale={locale} style={{ marginLeft: 8 }} />
         </div>
         <div className={`${styles.infoItem} ${styles.infoItemFull}`}>
           <MapPin size={16} className={styles.infoIcon} />

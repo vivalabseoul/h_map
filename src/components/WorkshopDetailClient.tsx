@@ -10,7 +10,7 @@ import { getFallbackImage } from '@/lib/imageUtils';
 import type { Workshop, Course, AppUser, FleaMarket } from '@/types';
 import { getCoursesByWorkshop, getUserProfile, getWorkshopById, incrementWorkshopLinkClick, getFleaMarkets, recordPageView } from '@/lib/database';
 import { useAuth } from '@/context/AuthContext';
-import { isEventVisible } from '@/lib/eventStatus';
+import { isEventVisible, formatEventDate } from '@/lib/eventStatus';
 import CourseCard from './CourseCard';
 import ReviewSection from './ReviewSection';
 import styles from './DetailLayout.module.css';
@@ -103,7 +103,7 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
           type: 'festival' as const,
           name,
           description: desc,
-          subtitle: m.date ? `${m.date.replace(/20(\d{2})/g, '$1').replace(/-/g, '.')}` : (locale === 'ko' ? '지역 축제' : 'Festival'),
+          subtitle: formatEventDate(m.date, locale),
           imageUrl: m.posterUrl,
           linkUrl: `/${locale}/fleamarkets/${m.id}`,
           badgeText: locale === 'ko' ? '축제' : 'Festival',

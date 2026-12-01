@@ -10,6 +10,8 @@ import { getKoreaRegion } from '@/lib/koreaRegions';
 import { PLACE_TYPE_COLORS, placeLabel, eventKindLabel } from '@/lib/placeTypes';
 import type { Coordinates } from '@/lib/geolocation';
 import styles from './ListView.module.css';
+import { formatEventDate } from '@/lib/eventStatus';
+import EventStatusChip from '@/components/EventStatusChip';
 
 interface ListViewProps {
   workshops: Workshop[];
@@ -247,7 +249,8 @@ export default function ListView({
                     <div className={styles.contentArea}>
                       <h3 className={styles.title}>{regionChip}{name}</h3>
                       <div className={styles.subtitle}>
-                        {market.date.replace(/20(\d{2})/g, '$1').replace(/-/g, '.')}
+                        {formatEventDate(market.date, locale)}
+                        <EventStatusChip date={market.date} locale={locale} style={{ marginLeft: 6 }} />
                         {userLocation && (
                           <span style={{ marginLeft: 8, color: 'var(--color-accent)', fontWeight: 600 }}>
                             📍 {formatDistance(getDistanceKm(userLocation.lat, userLocation.lng, market.lat, market.lng))}

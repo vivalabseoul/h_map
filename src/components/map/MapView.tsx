@@ -12,6 +12,8 @@ import { REGIONS } from '@/types';
 import { PLACE_TYPE_COLORS, placeLabel, eventKindLabel } from '@/lib/placeTypes';
 import { Marker, Popup } from 'react-leaflet';
 import styles from './MapView.module.css';
+import { formatEventDate } from '@/lib/eventStatus';
+import EventStatusChip from '@/components/EventStatusChip';
 
 // Fix Leaflet default icon issue in Next.js
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -232,7 +234,8 @@ function MapContent({ workshops, fleaMarkets = [], selectedRegion, onRegionChang
                     {market.description[locale] || market.description.ko || market.description.en || '소개글이 없습니다.'}
                   </div>
                   <div style={{ fontSize: '12px', color: PLACE_TYPE_COLORS.event.fg, fontWeight: 500 }}>
-                    일정: {market.date.replace(/20(\d{2})/g, '$1').replace(/-/g, '.')}
+                    {formatEventDate(market.date, locale)}
+                    <EventStatusChip date={market.date} locale={locale} style={{ marginLeft: 6 }} />
                   </div>
                   <button 
                     style={{ marginTop: '8px', width: '100%', padding: '6px', background: PLACE_TYPE_COLORS.event.solid, color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px' }}

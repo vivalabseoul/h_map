@@ -7,6 +7,7 @@ import { createFleaMarket } from '@/lib/database';
 import type { Locale } from '@/types';
 import AddressSearch from '@/components/AddressSearch';
 import ImageUpload from '@/components/ImageUpload';
+import { PERMANENT_DATE, getEventStatus } from '@/lib/eventStatus';
 
 export default function CreateFleaMarketPage() {
   const router = useLocalizedRouter();
@@ -20,6 +21,7 @@ export default function CreateFleaMarketPage() {
   
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [permanent, setPermanent] = useState(false);
   const [lat, setLat] = useState('37.5665');
   const [lng, setLng] = useState('126.9780');
   const [admissionFee, setAdmissionFee] = useState('');
@@ -46,7 +48,7 @@ export default function CreateFleaMarketPage() {
         creatorId: user.id,
         creatorName: user.displayName,
         name,
-        date: startDate === endDate ? startDate : `${startDate} ~ ${endDate}`,
+        date: permanent ? PERMANENT_DATE : startDate === endDate ? startDate : `${startDate} ~ ${endDate}`,
         address,
         lat: parseFloat(lat),
         lng: parseFloat(lng),
@@ -167,11 +169,17 @@ export default function CreateFleaMarketPage() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--space-4)', marginBottom: 'var(--space-4)' }}>
             <div className="form-group">
               <label className="form-label">행사 일자/기간 (Date)</label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem', marginBottom: 'var(--space-2)', cursor: 'pointer' }}>
+                <input type="checkbox" checked={permanent} onChange={(e) => setPermanent(e.target.checked)} />
+                상시 운영 (기간 없음)
+              </label>
+              {!permanent && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <input type="date" className="form-input" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
                 <span>~</span>
                 <input type="date" className="form-input" value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
               </div>
+              )}
             </div>
             <div className="form-group">
               <label className="form-label">입장권 (Admission Fee)</label>
