@@ -15,6 +15,9 @@ import CourseCard from './CourseCard';
 import ReviewSection from './ReviewSection';
 import styles from './DetailLayout.module.css';
 import WorkshopBookingCta from './WorkshopBookingCta';
+import { findNearby, nearbyRadiusNote } from '@/lib/nearby';
+import { formatDistance } from '@/lib/distance';
+import { PLACE_TYPE_COLORS } from '@/lib/placeTypes';
 
 interface WorkshopDetailClientProps {
   workshop: Workshop;
@@ -73,15 +76,6 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
     }
   }, [workshop.id]);
 
-  const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
-    const p = 0.017453292519943295;
-    const c = Math.cos;
-    const a = 0.5 - c((lat2 - lat1) * p)/2 + 
-            c(lat1 * p) * c(lat2 * p) * 
-            (1 - c((lon2 - lon1) * p))/2;
-    return 12742 * Math.asin(Math.sqrt(a));
-  };
-
   const visibleCourses = useMemo(() => {
     return courses.filter(c => {
       if (!c.isPrivate) return true;
@@ -92,29 +86,24 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
   }, [courses, user, workshop.ownerId]);
 
   const nearbyPlaces = useMemo(() => {
-    // A workshop page only suggests nearby festivals
-    return (allFleaMarkets || [])
-      .filter((m) => isEventVisible(m))
-      .map((m) => {
-        const distance = getDistance(workshop.lat, workshop.lng, m.lat, m.lng);
-        const name = m.name[locale] || m.name.ko || m.name.en || '';
-        const desc = m.description[locale] || m.description.ko || m.description.en || '';
-        return {
-          id: m.id,
-          type: 'festival' as const,
-          name,
-          description: desc,
-          subtitle: formatEventDate(m.date, locale),
-          imageUrl: m.posterUrl,
-          linkUrl: `/${locale}/fleamarkets/${m.id}`,
-          badgeText: locale === 'ko' ? '축제' : 'Festival',
-          badgeBg: '#fef3c7',
-          badgeColor: '#d97706',
-          distance,
-        };
-      })
-      .sort((a, b) => a.distance - b.distance)
-      .slice(0, 4);
+    // A workshop page only suggests festivals within the nearby radius (see lib/nearby.ts)
+    const visibleEvents = (allFleaMarkets || []).filter((m) => isEventVisible(m));
+    return findNearby(workshop, visibleEvents).map(({ item: m, distanceKm }) => {
+      const name = m.name[locale] || m.name.ko || m.name.en || '';
+      const desc = m.description[locale] || m.description.ko || m.description.en || '';
+      return {
+        id: m.id,
+        type: 'festival' as const,
+        name,
+        description: desc,
+        subtitle: `📍 ${formatDistance(distanceKm)} · ${formatEventDate(m.date, locale)}`,
+        imageUrl: m.posterUrl,
+        linkUrl: `/${locale}/fleamarkets/${m.id}`,
+        badgeText: locale === 'ko' ? '축제' : 'Festival',
+        badgeBg: PLACE_TYPE_COLORS.event.bg,
+        badgeColor: PLACE_TYPE_COLORS.event.fg,
+      };
+    });
   }, [workshop, allFleaMarkets, locale]);
 
   const handleNavigate = useCallback(() => {
@@ -420,7 +409,7 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
       {/* 함께 둘러보기 좋은 곳 (Good places to explore together - Festivals prioritized first) */}
       {nearbyPlaces.length > 0 && (
         <div style={{ marginTop: 'var(--space-6)' }}>
-          <h3 className={styles.sectionTitle}>{t('workshop.similar') || '함께 둘러보기 좋은 곳'}</h3>
+          <h3 className={styles.sectionTitle}>{t('workshop.similar') || '함께 둘러보기 좋은 곳'} <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--color-text-muted)' }}>{nearbyRadiusNote(locale)}</span></h3>
           <div className={styles.nearbyGrid}>
             {nearbyPlaces.map((place) => (
               <Link

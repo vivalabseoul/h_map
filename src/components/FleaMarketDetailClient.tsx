@@ -10,6 +10,9 @@ import type { FleaMarket, Workshop } from '@/types';
 import styles from './DetailLayout.module.css';
 import { getEventStatus, formatEventDate } from '@/lib/eventStatus';
 import EventStatusChip from '@/components/EventStatusChip';
+import { findNearby, nearbyRadiusNote } from '@/lib/nearby';
+import { formatDistance } from '@/lib/distance';
+import { PLACE_TYPE_COLORS } from '@/lib/placeTypes';
 
 interface FleaMarketDetailClientProps {
   market: FleaMarket;
@@ -31,39 +34,25 @@ export default function FleaMarketDetailClient({ market }: FleaMarketDetailClien
     getWorkshops().then(setAllWorkshops);
   }, []);
 
-  const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
-    const p = 0.017453292519943295;
-    const c = Math.cos;
-    const a = 0.5 - c((lat2 - lat1) * p)/2 + 
-            c(lat1 * p) * c(lat2 * p) * 
-            (1 - c((lon2 - lon1) * p))/2;
-    return 12742 * Math.asin(Math.sqrt(a));
-  };
-
   const nearbyPlaces = useMemo(() => {
-    // A festival page only suggests nearby workshops
-    return (allWorkshops || [])
-      .filter((w) => w.status === 'active')
-      .map((w) => {
-        const distance = getDistance(market.lat, market.lng, w.lat, w.lng);
-        const name = w.name[locale] || w.name.ko || w.name.en || '';
-        const desc = w.description[locale] || w.description.ko || w.description.en || '';
-        return {
-          id: w.id,
-          type: 'workshop' as const,
-          name,
-          description: desc,
-          subtitle: `⭐ ${w.rating} (${w.reviewCount})`,
-          imageUrl: w.images && w.images.length > 0 ? w.images[0] : undefined,
-          linkUrl: `/${locale}/workshops/${w.slug || w.id}`,
-          badgeText: locale === 'ko' ? '공방' : 'Studio',
-          badgeBg: '#e0f2fe',
-          badgeColor: '#0284c7',
-          distance,
-        };
-      })
-      .sort((a, b) => a.distance - b.distance)
-      .slice(0, 4);
+    // A festival page only suggests studios within the nearby radius (see lib/nearby.ts)
+    const activeWorkshops = (allWorkshops || []).filter((w) => w.status === 'active' && !w.isPrivate);
+    return findNearby(market, activeWorkshops).map(({ item: w, distanceKm }) => {
+      const name = w.name[locale] || w.name.ko || w.name.en || '';
+      const desc = w.description[locale] || w.description.ko || w.description.en || '';
+      return {
+        id: w.id,
+        type: 'workshop' as const,
+        name,
+        description: desc,
+        subtitle: `📍 ${formatDistance(distanceKm)} · ⭐ ${w.rating} (${w.reviewCount})`,
+        imageUrl: w.images && w.images.length > 0 ? w.images[0] : undefined,
+        linkUrl: `/${locale}/workshops/${w.slug || w.id}`,
+        badgeText: locale === 'ko' ? '공방' : 'Studio',
+        badgeBg: PLACE_TYPE_COLORS.workshop.bg,
+        badgeColor: PLACE_TYPE_COLORS.workshop.fg,
+      };
+    });
   }, [market, allWorkshops, locale]);
 
   const handleNavigate = useCallback(() => {
@@ -249,7 +238,7 @@ export default function FleaMarketDetailClient({ market }: FleaMarketDetailClien
       {/* 함께 둘러보기 좋은 곳 (Good places to explore together - Festivals prioritized first) */}
       {nearbyPlaces.length > 0 && (
         <div style={{ marginTop: 'var(--space-6)', maxWidth: '1200px', margin: 'var(--space-6) auto 0' }}>
-          <h3 className={styles.sectionTitle}>{t('workshop.similar') || '함께 둘러보기 좋은 곳'}</h3>
+          <h3 className={styles.sectionTitle}>{t('workshop.similar') || '함께 둘러보기 좋은 곳'} <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--color-text-muted)' }}>{nearbyRadiusNote(locale)}</span></h3>
           <div className={styles.nearbyGrid}>
             {nearbyPlaces.map((place) => (
               <Link
