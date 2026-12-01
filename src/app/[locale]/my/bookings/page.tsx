@@ -91,10 +91,15 @@ export default function MyBookingsPage() {
                          b.status === 'rejected' ? '거절됨' :
                          b.status === 'cancelled' ? '취소됨' : b.status}
                       </span>
+                      {b.statusReason && (
+                        <div style={{ marginTop: '4px', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', maxWidth: '240px', whiteSpace: 'pre-wrap' }}>
+                          {t('booking.reason_label')}: {b.statusReason}
+                        </div>
+                      )}
                     </td>
                     <td>{new Date(b.createdAt).toLocaleDateString()}</td>
                     <td>
-                      {b.status !== 'cancelled' && (
+                      {(b.status === 'pending' || b.status === 'confirmed') && (
                         <button className="btn btn-sm btn-danger" onClick={() => handleCancel(b.id)}>
                           취소
                         </button>
@@ -144,11 +149,17 @@ export default function MyBookingsPage() {
                   </div>
                 </div>
 
+                {b.statusReason && (
+                  <div style={{ padding: 'var(--space-2) var(--space-3)', background: 'var(--color-danger-light)', color: 'var(--color-danger)', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-sm)', whiteSpace: 'pre-wrap' }}>
+                    {t('booking.reason_label')}: {b.statusReason}
+                  </div>
+                )}
+
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-2)', paddingTop: 'var(--space-2)', borderTop: '1px solid var(--color-border-light)' }}>
                   <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
                     Applied: {new Date(b.createdAt).toLocaleDateString()}
                   </div>
-                  {b.status !== 'cancelled' && (
+                  {(b.status === 'pending' || b.status === 'confirmed') && (
                     <button className="btn btn-sm btn-danger" onClick={() => handleCancel(b.id)}>
                       예약 취소 (Cancel)
                     </button>

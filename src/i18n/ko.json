@@ -153,7 +153,21 @@
     "err_time_not_available": "선택한 시간에는 예약할 수 없습니다.",
     "err_invalid_participants": "인원 수를 다시 선택해 주세요.",
     "err_already_booked": "이미 같은 시간에 예약(또는 신청)하셨어요. 내 예약에서 확인해 주세요.",
-    "err_slot_full": "방금 해당 시간이 마감되었어요. 다른 시간을 선택해 주세요."
+    "err_slot_full": "방금 해당 시간이 마감되었어요. 다른 시간을 선택해 주세요.",
+    "reject_title": "예약 거절",
+    "cancel_title": "예약 취소",
+    "reject_reason_label": "거절 사유 (회원에게 전달돼요)",
+    "cancel_reason_label": "취소 사유 (선택, 회원에게 전달돼요)",
+    "reject_reason_placeholder": "예: 해당 시간은 이미 마감되었어요. 다른 날짜로 다시 신청해 주세요.",
+    "quick_full": "정원이 마감되었어요",
+    "quick_unavailable": "해당 일정은 운영이 어려워요",
+    "quick_holiday": "그 날은 휴무예요",
+    "reason_label": "사유",
+    "submit_reject": "거절하기",
+    "submit_cancel": "예약 취소하기",
+    "err_reason_required": "사유를 2자 이상 입력해 주세요.",
+    "err_not_allowed": "이 예약을 처리할 권한이 없어요.",
+    "err_invalid_transition": "현재 상태에서는 처리할 수 없어요. 새로고침 후 다시 확인해 주세요."
   },
   "region": {
     "korea": "한국",
