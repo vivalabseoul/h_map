@@ -42,7 +42,10 @@ function useBookableIds(candidates: Workshop[]): ReadonlySet<string> | null {
 }
 
 /** Studio page: events 10 km → events 30 km → nearby studios → nothing. */
-export function useNearbyForStudio(workshop: Workshop): NearbyContent<FleaMarket, Workshop> {
+export function useNearbyForStudio(workshop: Workshop): {
+  content: NearbyContent<FleaMarket, Workshop>;
+  bookableIds: ReadonlySet<string> | null;
+} {
   const [events, setEvents] = useState<FleaMarket[]>([]);
   const studios = useStudios();
 
@@ -67,10 +70,11 @@ export function useNearbyForStudio(workshop: Workshop): NearbyContent<FleaMarket
   );
   const bookableIds = useBookableIds(candidates);
 
-  return useMemo(
+  const content = useMemo(
     () => resolveNearbyForStudio({ origin, events, studios, excludeStudioId: workshop.id, bookableStudioIds: bookableIds }),
     [origin, events, studios, workshop.id, bookableIds],
   );
+  return { content, bookableIds };
 }
 
 /** Event page: studios within 10 km, else 30 km, those with a bookable class first. */

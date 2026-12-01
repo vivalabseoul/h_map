@@ -266,5 +266,18 @@
     "far_hint_studios": "근처에 행사가 없어 공방을 보여드려요",
     "bookable": "예약 가능",
     "class_preparing": "클래스 준비중"
+  },
+  "course": {
+    "title": "오늘의 코스 지도",
+    "subtitle": "가까운 순서로 번호를 붙였어요. 실제 이동 경로는 길찾기에서 확인해 주세요.",
+    "view_list": "목록",
+    "view_map": "지도",
+    "open_map": "코스 지도 보기",
+    "after_booking": "예약한 공방 주변에서 함께 둘러볼 곳이에요.",
+    "directions_all": "전체 코스 길찾기 (구글)",
+    "directions_google": "구글 길찾기",
+    "directions_naver": "네이버 길찾기",
+    "start": "출발",
+    "from_previous": "앞 장소에서 {km}"
   }
 }

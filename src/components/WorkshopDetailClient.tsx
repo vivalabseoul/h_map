@@ -13,9 +13,10 @@ import { isEventVisible, formatEventDate } from '@/lib/eventStatus';
 import ReviewSection from './ReviewSection';
 import styles from './DetailLayout.module.css';
 import WorkshopClassesSection from './WorkshopClassesSection';
-import { NEARBY_EVENT_RADII_KM } from '@/lib/nearby';
 import { useNearbyForStudio } from '@/hooks/useNearby';
-import NearbySection, { type NearbyPlace } from './NearbySection';
+import NearbySection from './NearbySection';
+import type { CourseStopView } from './course/CourseView';
+import { buildStudioPageNearby } from '@/lib/nearbyView';
 import { formatDistance } from '@/lib/distance';
 import { PLACE_TYPE_COLORS } from '@/lib/placeTypes';
 
@@ -83,47 +84,18 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
     });
   }, [courses, user, workshop.ownerId]);
 
-  const nearby = useNearbyForStudio(workshop);
-
-  const nearbySection = useMemo<{ title: string; note: string; places: NearbyPlace[] } | null>(() => {
-    if (nearby.kind === 'none') return null;
-    const radiusNote = t('nearby.radius_note').replace('{km}', String(nearby.radiusKm));
-
-    if (nearby.kind === 'events') {
-      const isNear = nearby.radiusKm <= NEARBY_EVENT_RADII_KM[0];
-      return {
-        title: t(isNear ? 'nearby.title_events_near' : 'nearby.title_events_far'),
-        note: isNear ? radiusNote : `${radiusNote} · ${t('nearby.far_hint').replace('{km}', String(nearby.radiusKm))}`,
-        places: nearby.items.map(({ item: m, distanceKm }) => ({
-          id: m.id,
-          name: m.name[locale] || m.name.ko || m.name.en || '',
-          description: m.description[locale] || m.description.ko || m.description.en || '',
-          subtitle: `📍 ${formatDistance(distanceKm)} · ${formatEventDate(m.date, locale)}`,
-          imageUrl: m.posterUrl,
-          linkUrl: `/${locale}/fleamarkets/${m.id}`,
-          badgeText: locale === 'ko' ? '축제' : 'Festival',
-          badgeBg: PLACE_TYPE_COLORS.event.bg,
-          badgeColor: PLACE_TYPE_COLORS.event.fg,
-        })),
-      };
-    }
-
-    return {
-      title: t('nearby.title_studios_for_studio'),
-      note: `${radiusNote} · ${t('nearby.far_hint_studios')}`,
-      places: nearby.items.map(({ item: w, distanceKm }) => ({
-        id: w.id,
-        name: w.name[locale] || w.name.ko || w.name.en || '',
-        description: w.description[locale] || w.description.ko || w.description.en || '',
-        subtitle: `📍 ${formatDistance(distanceKm)}`,
-        imageUrl: w.images && w.images.length > 0 ? w.images[0] : undefined,
-        linkUrl: `/${locale}/workshops/${w.slug || w.id}`,
-        badgeText: locale === 'ko' ? '공방' : 'Studio',
-        badgeBg: PLACE_TYPE_COLORS.workshop.bg,
-        badgeColor: PLACE_TYPE_COLORS.workshop.fg,
-      })),
-    };
-  }, [nearby, locale, t]);
+  const { content: nearby, bookableIds } = useNearbyForStudio(workshop);
+  const nearbySection = useMemo(() => buildStudioPageNearby(nearby, bookableIds, locale, t), [nearby, bookableIds, locale, t]);
+  const courseOrigin = useMemo<CourseStopView>(
+    () => ({
+      id: workshop.id,
+      kind: 'workshop',
+      name: workshop.name[locale] || workshop.name.ko || workshop.name.en || '',
+      lat: workshop.lat,
+      lng: workshop.lng,
+    }),
+    [workshop.id, workshop.lat, workshop.lng, workshop.name, locale],
+  );
 
   const handleNavigate = useCallback(() => {
     incrementWorkshopLinkClick(workshop.id, 'nav').catch(console.error);
@@ -390,7 +362,7 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
       </div>
 
       {/* Good places to explore together: events nearby, else farther events, else nearby studios, else hidden */}
-      {nearbySection && <NearbySection {...nearbySection} />}
+      {nearbySection && <NearbySection {...nearbySection} origin={courseOrigin} />}
     </div>
   );
 

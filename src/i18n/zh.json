@@ -266,5 +266,18 @@
     "far_hint_studios": "附近没有活动，为您推荐工坊",
     "bookable": "可预约",
     "class_preparing": "课程筹备中"
+  },
+  "course": {
+    "title": "今日路线地图",
+    "subtitle": "按距离由近到远编号。实际路线请通过导航链接查看。",
+    "view_list": "列表",
+    "view_map": "地图",
+    "open_map": "查看路线地图",
+    "after_booking": "您预约的工坊周边值得一起逛的地方。",
+    "directions_all": "整条路线导航（Google）",
+    "directions_google": "Google 导航",
+    "directions_naver": "Naver 导航",
+    "start": "出发",
+    "from_previous": "距上一站 {km}"
   }
 }

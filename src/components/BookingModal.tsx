@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useModalHistory } from '@/hooks/useModalHistory';
 import { getWorkshopById, getBookedParticipants, bookCourse } from '@/lib/database';
 import { todayKst } from '@/lib/eventStatus';
+import BookingCourseSuggestion from './course/BookingCourseSuggestion';
 
 interface BookingModalProps {
   course: Course;
@@ -149,9 +150,10 @@ export default function BookingModal({ course, onClose }: BookingModalProps) {
         <div style={{ textAlign: 'center', padding: 'var(--space-4) 0' }}>
           <CheckCircle2 size={48} style={{ color: 'var(--color-success, #16a34a)' }} />
           <h3 style={{ margin: 'var(--space-3) 0' }}>{t('booking.success_title')}</h3>
-          <p style={{ color: 'var(--color-text-secondary)', lineHeight: 1.6, marginBottom: 'var(--space-6)' }}>
+          <p style={{ color: 'var(--color-text-secondary)', lineHeight: 1.6, marginBottom: 'var(--space-4)' }}>
             {result.status === 'confirmed' ? t('booking.alert_booking_complete') : t('booking.alert_booking_complete_pending')}
           </p>
+          {workshop && <BookingCourseSuggestion workshop={workshop} />}
           <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
             <button className="btn btn-secondary" style={{ flex: 1 }} onClick={onClose}>{t('common.close')}</button>
             <button className="btn btn-primary" style={{ flex: 2 }} onClick={() => goTo('/my/bookings')}>

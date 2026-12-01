@@ -9,9 +9,10 @@ import type { FleaMarket } from '@/types';
 import styles from './DetailLayout.module.css';
 import { getEventStatus, formatEventDate } from '@/lib/eventStatus';
 import EventStatusChip from '@/components/EventStatusChip';
-import { NEARBY_STUDIO_RADII_KM } from '@/lib/nearby';
 import { useNearbyStudiosForEvent } from '@/hooks/useNearby';
-import NearbySection, { type NearbyPlace } from './NearbySection';
+import NearbySection from './NearbySection';
+import type { CourseStopView } from './course/CourseView';
+import { buildEventPageNearby } from '@/lib/nearbyView';
 import { formatDistance } from '@/lib/distance';
 import { PLACE_TYPE_COLORS } from '@/lib/placeTypes';
 
@@ -30,37 +31,20 @@ export default function FleaMarketDetailClient({ market }: FleaMarketDetailClien
   const { locale, t } = useLanguage();
   const router = useRouter();
   const { result: nearbyStudios, bookableIds } = useNearbyStudiosForEvent(market);
-
-  const nearbySection = useMemo<{ title: string; note: string; places: NearbyPlace[] } | null>(() => {
-    if (!nearbyStudios) return null;
-    const isNear = nearbyStudios.radiusKm <= NEARBY_STUDIO_RADII_KM[0];
-    const radiusNote = t('nearby.radius_note').replace('{km}', String(nearbyStudios.radiusKm));
-
-    return {
-      title: t(isNear ? 'nearby.title_studios_for_event' : 'nearby.title_studios_for_event_far'),
-      note: isNear ? radiusNote : `${radiusNote} · ${t('nearby.far_hint').replace('{km}', String(nearbyStudios.radiusKm))}`,
-      places: nearbyStudios.items.map(({ item: w, distanceKm }) => {
-        // The class lookup arrives a moment after the list: show no state until it is known
-        const chip = bookableIds
-          ? bookableIds.has(w.id)
-            ? { text: t('nearby.bookable'), bg: '#dcfce7', color: '#15803d' }
-            : { text: t('nearby.class_preparing'), bg: '#f3f4f6', color: '#4b5563' }
-          : undefined;
-        return {
-          id: w.id,
-          name: w.name[locale] || w.name.ko || w.name.en || '',
-          description: w.description[locale] || w.description.ko || w.description.en || '',
-          subtitle: `📍 ${formatDistance(distanceKm)} · ⭐ ${w.rating} (${w.reviewCount})`,
-          imageUrl: w.images && w.images.length > 0 ? w.images[0] : undefined,
-          linkUrl: `/${locale}/workshops/${w.slug || w.id}`,
-          badgeText: locale === 'ko' ? '공방' : 'Studio',
-          badgeBg: PLACE_TYPE_COLORS.workshop.bg,
-          badgeColor: PLACE_TYPE_COLORS.workshop.fg,
-          chip,
-        };
-      }),
-    };
-  }, [nearbyStudios, bookableIds, locale, t]);
+  const nearbySection = useMemo(
+    () => buildEventPageNearby(nearbyStudios, bookableIds, locale, t),
+    [nearbyStudios, bookableIds, locale, t],
+  );
+  const courseOrigin = useMemo<CourseStopView>(
+    () => ({
+      id: market.id,
+      kind: 'event',
+      name: market.name[locale] || market.name.ko || market.name.en || '',
+      lat: market.lat,
+      lng: market.lng,
+    }),
+    [market.id, market.lat, market.lng, market.name, locale],
+  );
 
   const handleNavigate = useCallback(() => {
     const url = `https://www.google.com/maps/dir/?api=1&destination=${market.lat},${market.lng}`;
@@ -243,7 +227,7 @@ export default function FleaMarketDetailClient({ market }: FleaMarketDetailClien
       </div>
 
       {/* 함께 둘러보기 좋은 곳 (Good places to explore together - Festivals prioritized first) */}
-      {nearbySection && <NearbySection {...nearbySection} />}
+      {nearbySection && <NearbySection {...nearbySection} origin={courseOrigin} />}
     </div>
   );
 }

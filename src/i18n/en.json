@@ -266,5 +266,18 @@
     "far_hint_studios": "No events nearby, so here are studios",
     "bookable": "Bookable",
     "class_preparing": "Classes coming soon"
+  },
+  "course": {
+    "title": "Today's course map",
+    "subtitle": "Numbered from the closest. Check the actual route in the directions links.",
+    "view_list": "List",
+    "view_map": "Map",
+    "open_map": "Show the course map",
+    "after_booking": "Places worth a visit around the studio you booked.",
+    "directions_all": "Directions for the whole course (Google)",
+    "directions_google": "Google directions",
+    "directions_naver": "Naver directions",
+    "start": "Start",
+    "from_previous": "{km} from the previous stop"
   }
 }
