@@ -311,8 +311,32 @@
   background-color: var(--color-bg-alt);
 }
 
+/* Unread: tinted background, an accent bar on the left, a dot and a bold title.
+   (The old rule used a colour variable that does not exist, so unread items looked just like read ones.) */
 .notificationItem.unread {
-  background-color: rgba(var(--color-accent-rgb), 0.05);
+  background-color: #fff4ec;
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.notificationItem.unread .notificationTitle {
+  font-weight: 700;
+}
+
+.notificationItem.unread .notificationTitle::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  vertical-align: middle;
+}
+
+/* Read: quieter, so the unread ones stand out */
+.notificationItem:not(.unread) .notificationTitle {
+  font-weight: 500;
+  color: var(--color-text-secondary);
 }
 
 .notificationTitle {
