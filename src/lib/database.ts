@@ -72,7 +72,8 @@ const mapCourse = (d: any): Course => ({
 });
 const mapBooking = (d: any): Booking => ({
   id: d.id, courseId: d.course_id, userId: d.user_id, userName: d.user_name, userPhone: d.user_phone,
-  status: d.status, selectedDate: d.selected_date, selectedTime: d.selected_time, participants: d.participants || 1, createdAt: d.created_at,
+  status: d.status, selectedDate: d.selected_date, selectedTime: d.selected_time, participants: d.participants || 1,
+  statusReason: d.status_reason || undefined, createdAt: d.created_at,
 });
 const mapReview = (d: any): Review => ({
   id: d.id, workshopId: d.workshop_id, userId: d.user_id, userName: d.user_name,
@@ -563,9 +564,19 @@ export async function cancelBooking(bookingId: string): Promise<void> {
   const { error } = await supabase.rpc('cancel_booking', { p_booking_id: bookingId });
   if (error) throw new Error(error.message || 'CANCEL_FAILED');
 }
-export async function updateBookingStatus(bookingId: string, status: string): Promise<void> {
+/**
+ * The course's instructor (or an admin) answers a booking through the `respond_booking` database function
+ * (scripts/booking_respond.sql): confirm, reject (reason required) or cancel (reason optional).
+ * The function checks the allowed status changes and notifies the member. Throws an Error whose message is the failure code.
+ */
+export async function respondToBooking(bookingId: string, action: 'confirm' | 'reject' | 'cancel', reason?: string): Promise<void> {
   if (!supabase) throw new Error('Supabase not configured');
-  await supabase.from('bookings').update({ status }).eq('id', bookingId);
+  const { error } = await supabase.rpc('respond_booking', {
+    p_booking_id: bookingId,
+    p_action: action,
+    p_reason: reason ?? null,
+  });
+  if (error) throw new Error(error.message || 'RESPOND_FAILED');
 }
 
 export async function getBookingsByUser(userId: string): Promise<Booking[]> {

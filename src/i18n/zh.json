@@ -153,7 +153,21 @@
     "err_time_not_available": "该时间无法预约。",
     "err_invalid_participants": "请重新选择人数。",
     "err_already_booked": "您已预约过该时间，请在“我的预约”中查看。",
-    "err_slot_full": "该时间刚刚约满，请选择其他时间。"
+    "err_slot_full": "该时间刚刚约满，请选择其他时间。",
+    "reject_title": "拒绝预约",
+    "cancel_title": "取消预约",
+    "reject_reason_label": "拒绝原因（将通知会员）",
+    "cancel_reason_label": "取消原因（可选，将通知会员）",
+    "reject_reason_placeholder": "例如：该时间已约满，请改约其他日期。",
+    "quick_full": "该时间已约满",
+    "quick_unavailable": "该日期无法开课",
+    "quick_holiday": "当天休息",
+    "reason_label": "原因",
+    "submit_reject": "拒绝",
+    "submit_cancel": "取消预约",
+    "err_reason_required": "请填写至少 2 个字的原因。",
+    "err_not_allowed": "您无权处理该预约。",
+    "err_invalid_transition": "当前状态下无法操作，请刷新后重试。"
   },
   "region": {
     "korea": "韩国",

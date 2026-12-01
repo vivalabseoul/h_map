@@ -153,7 +153,21 @@
     "err_time_not_available": "That time is not available.",
     "err_invalid_participants": "Please choose the number of people again.",
     "err_already_booked": "You already have a booking for this time. Check My Bookings.",
-    "err_slot_full": "That time just filled up. Please choose another time."
+    "err_slot_full": "That time just filled up. Please choose another time.",
+    "reject_title": "Decline booking",
+    "cancel_title": "Cancel booking",
+    "reject_reason_label": "Reason for declining (sent to the member)",
+    "cancel_reason_label": "Reason for cancelling (optional, sent to the member)",
+    "reject_reason_placeholder": "e.g. That time is already full. Please book another date.",
+    "quick_full": "That time is full",
+    "quick_unavailable": "We cannot run the class on that date",
+    "quick_holiday": "The studio is closed that day",
+    "reason_label": "Reason",
+    "submit_reject": "Decline",
+    "submit_cancel": "Cancel booking",
+    "err_reason_required": "Please enter a reason (at least 2 characters).",
+    "err_not_allowed": "You are not allowed to handle this booking.",
+    "err_invalid_transition": "This cannot be done in the current status. Please refresh and check again."
   },
   "region": {
     "korea": "Korea",

@@ -160,6 +160,8 @@ export interface Booking {
   selectedDate: string;
   selectedTime: string;
   participants: number;
+  /** Why the studio declined or cancelled the booking (shown to the member) */
+  statusReason?: string;
   createdAt: string;
 }
 

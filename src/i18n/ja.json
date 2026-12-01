@@ -153,7 +153,21 @@
     "err_time_not_available": "その時間は予約できません。",
     "err_invalid_participants": "人数を選び直してください。",
     "err_already_booked": "同じ時間にすでに予約済みです。マイ予約をご確認ください。",
-    "err_slot_full": "その時間はたった今満席になりました。別の時間を選んでください。"
+    "err_slot_full": "その時間はたった今満席になりました。別の時間を選んでください。",
+    "reject_title": "予約を承認しない",
+    "cancel_title": "予約をキャンセル",
+    "reject_reason_label": "理由（会員に届きます）",
+    "cancel_reason_label": "キャンセルの理由（任意・会員に届きます）",
+    "reject_reason_placeholder": "例：その時間はすでに満席です。別の日程でお申し込みください。",
+    "quick_full": "定員に達しました",
+    "quick_unavailable": "その日程は開催が難しいです",
+    "quick_holiday": "その日は休業日です",
+    "reason_label": "理由",
+    "submit_reject": "承認しない",
+    "submit_cancel": "予約をキャンセル",
+    "err_reason_required": "理由を2文字以上入力してください。",
+    "err_not_allowed": "この予約を処理する権限がありません。",
+    "err_invalid_transition": "現在の状態では処理できません。更新して再度ご確認ください。"
   },
   "region": {
     "korea": "韓国",
