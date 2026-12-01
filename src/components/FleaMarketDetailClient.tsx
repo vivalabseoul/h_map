@@ -8,10 +8,18 @@ import { incrementVendorApplicationClick, getWorkshops } from '@/lib/database';
 import { getFallbackImage } from '@/lib/imageUtils';
 import type { FleaMarket, Workshop } from '@/types';
 import styles from './DetailLayout.module.css';
+import { getEventStatus } from '@/lib/eventStatus';
 
 interface FleaMarketDetailClientProps {
   market: FleaMarket;
 }
+
+const ENDED_NOTICE: Record<string, string> = {
+  ko: '이미 종료된 행사입니다.',
+  en: 'This event has already ended.',
+  ja: 'このイベントは終了しました。',
+  zh: '该活动已结束。',
+};
 
 export default function FleaMarketDetailClient({ market }: FleaMarketDetailClientProps) {
   const { locale, t } = useLanguage();
@@ -134,6 +142,12 @@ export default function FleaMarketDetailClient({ market }: FleaMarketDetailClien
           {market.source === 'api' ? 'Local Festival' : 'Flea Market'}
         </span>
       </div>
+
+      {getEventStatus(market.date) === 'ended' && (
+        <div style={{ margin: '0 0 12px', padding: '10px 14px', borderRadius: 'var(--radius-md)', background: '#f3f4f6', color: '#4b5563', fontSize: '0.9rem', fontWeight: 600 }}>
+          {ENDED_NOTICE[locale] || ENDED_NOTICE.en}
+        </div>
+      )}
 
       {/* Description */}
       <p className={styles.description}>{market.description[locale] || market.description.ko || market.description.en}</p>

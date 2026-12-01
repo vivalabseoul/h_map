@@ -1,5 +1,6 @@
 import { REGIONS } from '@/types';
 import type { Workshop, FleaMarket, Region, Locale } from '@/types';
+import { isEventVisible } from './eventStatus';
 
 export interface DynamicRegion {
   key: Region;
@@ -26,7 +27,7 @@ export function getDynamicRegions(
   });
 
   fleaMarkets.forEach((m) => {
-    if (m.status !== 'inactive') {
+    if (isEventVisible(m)) {
       // Map address or region if present
       const regKey = (m as any).region || 'korea';
       counts[regKey] = (counts[regKey] || 0) + 1;

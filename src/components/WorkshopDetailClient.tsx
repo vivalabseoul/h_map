@@ -10,6 +10,7 @@ import { getFallbackImage } from '@/lib/imageUtils';
 import type { Workshop, Course, AppUser, FleaMarket } from '@/types';
 import { getCoursesByWorkshop, getUserProfile, getWorkshopById, incrementWorkshopLinkClick, getFleaMarkets, recordPageView } from '@/lib/database';
 import { useAuth } from '@/context/AuthContext';
+import { isEventVisible } from '@/lib/eventStatus';
 import CourseCard from './CourseCard';
 import ReviewSection from './ReviewSection';
 import styles from './DetailLayout.module.css';
@@ -92,7 +93,7 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
   const nearbyPlaces = useMemo(() => {
     // A workshop page only suggests nearby festivals
     return (allFleaMarkets || [])
-      .filter((m) => m.status !== 'inactive')
+      .filter((m) => isEventVisible(m))
       .map((m) => {
         const distance = getDistance(workshop.lat, workshop.lng, m.lat, m.lng);
         const name = m.name[locale] || m.name.ko || m.name.en || '';

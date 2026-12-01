@@ -10,6 +10,7 @@ import { getWorkshops, getFleaMarkets, incrementWorkshopLinkClick } from '@/lib/
 import { useFilter } from '@/context/FilterContext';
 import { useLocalizedRouter } from '@/context/LanguageContext';
 import { getDistanceKm } from '@/lib/distance';
+import { isEventVisible } from '@/lib/eventStatus';
 
 import ListView from '@/components/ListView';
 import pageStyles from '@/app/[locale]/page.module.css';
@@ -130,7 +131,7 @@ export default function HomeClient({ initialWorkshopId }: { initialWorkshopId?: 
 
   const matchedFleaMarkets = useMemo(() => {
     return fleaMarkets.filter((m) => {
-      if (m.status === 'inactive') return false;
+      if (!isEventVisible(m)) return false;
       if (selectedRegion !== 'all' && (m as any).region && (m as any).region !== selectedRegion) return false;
       if (!matchesEventQuery(m, filterQuery)) return false;
       if (!matchesEventQuery(m, searchQuery)) return false;

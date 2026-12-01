@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next';
 import { getWorkshops, getFleaMarkets } from '@/lib/database';
+import { isEventVisible } from '@/lib/eventStatus';
 
 function safeDate(val: any): string {
   if (!val) return new Date().toISOString();
@@ -61,7 +62,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const fleaMarkets = await getFleaMarkets();
   const festivalUrls: MetadataRoute.Sitemap = [];
 
-  fleaMarkets.forEach((m) => {
+  fleaMarkets.filter((m) => isEventVisible(m)).forEach((m) => {
     const lastModified = safeDate(m.date);
 
     locales.forEach((loc) => {
