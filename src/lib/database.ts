@@ -874,12 +874,8 @@ export async function getUnreadNotificationCount(userId: string): Promise<number
   return count || 0;
 }
 
-export async function createNotification(userId: string, title: string, message: string, linkUrl?: string): Promise<void> {
-  if (!supabase) return;
-  await supabase.from('notifications').insert({
-    user_id: userId, title, message, link_url: linkUrl, is_read: false
-  });
-}
+// Notifications are created only by the database (book_course, cancel_booking, respond_booking), never by the browser:
+// there is deliberately no function here that inserts into public.notifications (see scripts/notifications_lockdown.sql).
 
 export async function markNotificationAsRead(id: string): Promise<void> {
   if (!supabase) return;
