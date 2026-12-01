@@ -113,7 +113,15 @@ export default function InstructorWorkshopsPage() {
                     </td>
                     <td><span className="badge badge-accent">{cat?.emoji} {t(`filters.${w.category}`)}</span></td>
                     <td>⭐ {w.rating}</td>
-                    <td><span className={`badge ${w.status === 'active' ? 'badge-success' : 'badge-warning'}`}>{w.status}</span></td>
+                    <td>
+                      <span className={`badge ${w.status === 'active' ? 'badge-success' : 'badge-warning'}`}>{w.status}</span>
+                      {/* Only a private studio is marked; public ones need no extra label */}
+                      {w.isPrivate && (
+                        <span className="badge badge-danger" style={{ marginLeft: 6 }} title="지도와 목록에 공개되지 않는 스튜디오예요">
+                          비공개
+                        </span>
+                      )}
+                    </td>
                     <td>
                       <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
                         <Link href={`/instructor/workshops/${w.id}/edit`} className="btn btn-sm btn-secondary">
