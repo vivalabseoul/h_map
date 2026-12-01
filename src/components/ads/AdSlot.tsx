@@ -129,6 +129,23 @@ function AdBody({ ad, variant }: { ad: ResolvedAd; variant: Variant }) {
   );
 }
 
+/** How an ad looks on the site, without links or counting. Used for the preview in the admin form. */
+export function AdPreview({ ad, variant }: { ad: ResolvedAd; variant: Exclude<Variant, 'nearby'> }) {
+  return (
+    <div
+      style={{
+        display: 'block',
+        padding: variant === 'owner' ? 'var(--space-3)' : 'var(--space-4)',
+        border: '1px dashed var(--color-border)',
+        borderRadius: 'var(--radius-lg, 12px)',
+        background: 'var(--color-bg-alt)',
+      }}
+    >
+      <AdBody ad={ad} variant={variant} />
+    </div>
+  );
+}
+
 export default function AdSlot({ slotKey, ads, variant = 'card' }: AdSlotProps) {
   const { locale, t } = useLanguage();
   const [closed, setClosed] = useState(false);

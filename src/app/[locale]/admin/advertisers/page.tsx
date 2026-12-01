@@ -1,9 +1,10 @@
 'use client';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { getWorkshops } from '@/lib/database';
 import { ADVERTISER_TYPE_LABEL_KO, type AdvertiserType } from '@/lib/ads';
 import type { Workshop } from '@/types';
+import AdminModal, { Field, FieldRow, FormSection } from '@/components/admin/AdminModal';
 
 interface AdvertiserRow {
   id: string;
@@ -27,34 +28,31 @@ interface FormState {
 
 const EMPTY: FormState = { id: null, name: '', type: 'partner_business', contact: '', logoUrl: '', status: 'active', workshopId: '' };
 
+const TYPE_HINT: Record<AdvertiserType, string> = {
+  workshop: '사이트에 등록된 공방이에요. 광고에 그 공방의 이름, 사진, 페이지를 써요.',
+  partner_business: '공방이 아닌 제휴 업체예요. 광고 제목과 연결 주소를 직접 넣어요.',
+  government: '정부·지자체예요. 광고 제목과 연결 주소를 직접 넣어요.',
+  festival: '축제·행사 주최측이에요. 광고 제목과 연결 주소를 직접 넣어요.',
+};
+
 const MISSING_TABLE = '광고 테이블이 아직 없어요. scripts/ads.sql 을 Supabase SQL Editor 에서 실행해 주세요.';
 
 export default function AdminAdvertisersPage() {
   const [rows, setRows] = useState<AdvertiserRow[]>([]);
   const [workshops, setWorkshops] = useState<Workshop[]>([]);
+  const [tick, setTick] = useState(0);
   const [form, setForm] = useState<FormState | null>(null);
   const [message, setMessage] = useState('');
+  const [formError, setFormError] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    if (!supabase || !isSupabaseConfigured) return;
-    const { data, error: queryError } = await supabase.from('advertisers').select('*').order('created_at', { ascending: false });
-    if (queryError) {
-      setError(/advertisers|schema cache|does not exist/i.test(queryError.message) ? MISSING_TABLE : `불러오지 못했어요: ${queryError.message}`);
-      return;
-    }
-    setError('');
-    setRows((data || []) as AdvertiserRow[]);
-  }, []);
-
   useEffect(() => {
-    // Load once; the state updates happen after the requests finish
+    if (!supabase || !isSupabaseConfigured) return;
     let cancelled = false;
     (async () => {
-      if (!supabase || !isSupabaseConfigured) return;
       const [{ data, error: queryError }, list] = await Promise.all([
-        supabase.from('advertisers').select('*').order('created_at', { ascending: false }),
+        supabase!.from('advertisers').select('*').order('created_at', { ascending: false }),
         getWorkshops(),
       ]);
       if (cancelled) return;
@@ -62,19 +60,28 @@ export default function AdminAdvertisersPage() {
       if (queryError) {
         setError(/advertisers|schema cache|does not exist/i.test(queryError.message) ? MISSING_TABLE : `불러오지 못했어요: ${queryError.message}`);
       } else {
+        setError('');
         setRows((data || []) as AdvertiserRow[]);
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [tick]);
+
+  const reload = () => setTick((n) => n + 1);
 
   const workshopName = (id: string | null) => {
     const w = workshops.find((x) => x.id === id);
     return w ? w.name.ko || w.name.en : '-';
   };
 
+  const openForm = (next: FormState) => {
+    setForm(next);
+    setFormError('');
+    setMessage('');
+  };
+
   const startEdit = (row: AdvertiserRow) =>
-    setForm({
+    openForm({
       id: row.id,
       name: row.name,
       type: row.type,
@@ -86,11 +93,11 @@ export default function AdminAdvertisersPage() {
 
   const save = async () => {
     if (!form || !supabase) return;
-    setMessage('');
+    setFormError('');
     const name = form.name.trim();
-    if (!name) return setMessage('광고주 이름을 입력해 주세요.');
-    if (form.type === 'workshop' && !form.workshopId) return setMessage('공방 유형은 연결할 공방을 선택해야 해요.');
-    if (form.logoUrl.trim() && !/^https:\/\//i.test(form.logoUrl.trim())) return setMessage('로고 주소는 https:// 로 시작해야 해요.');
+    if (!name) return setFormError('광고주 이름을 입력해 주세요.');
+    if (form.type === 'workshop' && !form.workshopId) return setFormError('공방 유형은 연결할 공방을 선택해야 해요.');
+    if (form.logoUrl.trim() && !/^https:\/\//i.test(form.logoUrl.trim())) return setFormError('로고 주소는 https:// 로 시작해야 해요.');
 
     const payload = {
       name,
@@ -108,12 +115,12 @@ export default function AdminAdvertisersPage() {
     setSaving(false);
 
     if (saveError) {
-      setMessage(`저장하지 못했어요: ${saveError.message}`);
+      setFormError(`저장하지 못했어요: ${saveError.message}`);
       return;
     }
     setForm(null);
     setMessage('저장했어요.');
-    load();
+    reload();
   };
 
   const toggle = async (row: AdvertiserRow) => {
@@ -121,7 +128,7 @@ export default function AdminAdvertisersPage() {
     const next = row.status === 'active' ? 'paused' : 'active';
     const { error: updateError } = await supabase.from('advertisers').update({ status: next }).eq('id', row.id);
     setMessage(updateError ? `바꾸지 못했어요: ${updateError.message}` : next === 'paused' ? '광고주를 중지했어요. 이 광고주의 광고가 모두 안 보여요.' : '광고주를 다시 켰어요.');
-    load();
+    reload();
   };
 
   return (
@@ -131,53 +138,11 @@ export default function AdminAdvertisersPage() {
           <h1>광고주 관리</h1>
           <p>광고를 내는 곳이에요. 연락처는 관리자에게만 보이고 사이트에는 나오지 않아요.</p>
         </div>
-        <button className="btn btn-primary" onClick={() => { setForm(EMPTY); setMessage(''); }}>광고주 추가</button>
+        <button className="btn btn-primary" onClick={() => openForm(EMPTY)}>광고주 추가</button>
       </div>
 
       {error && <div role="alert" style={{ color: 'var(--color-danger)', marginBottom: 'var(--space-4)' }}>{error}</div>}
       {message && <div role="status" style={{ marginBottom: 'var(--space-4)' }}>{message}</div>}
-
-      {form && (
-        <div className="card" style={{ marginBottom: 'var(--space-6)', display: 'grid', gap: 'var(--space-3)', maxWidth: 640 }}>
-          <h3>{form.id ? '광고주 수정' : '광고주 추가'}</h3>
-          <label className="form-label">이름
-            <input className="form-input" value={form.name} maxLength={100} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          </label>
-          <label className="form-label">유형
-            <select className="form-select" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as AdvertiserType })}>
-              {(Object.keys(ADVERTISER_TYPE_LABEL_KO) as AdvertiserType[]).map((t) => (
-                <option key={t} value={t}>{ADVERTISER_TYPE_LABEL_KO[t]}</option>
-              ))}
-            </select>
-          </label>
-          {form.type === 'workshop' && (
-            <label className="form-label">연결할 공방 (광고에 이 공방의 이름, 사진, 페이지가 쓰여요)
-              <select className="form-select" value={form.workshopId} onChange={(e) => setForm({ ...form, workshopId: e.target.value })}>
-                <option value="">선택해 주세요</option>
-                {workshops.map((w) => (
-                  <option key={w.id} value={w.id}>{w.name.ko || w.name.en}{w.isPrivate ? ' (비공개)' : ''}</option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label className="form-label">연락처 (관리자만 볼 수 있어요)
-            <input className="form-input" value={form.contact} maxLength={200} onChange={(e) => setForm({ ...form, contact: e.target.value })} />
-          </label>
-          <label className="form-label">로고 이미지 주소 (https)
-            <input className="form-input" value={form.logoUrl} onChange={(e) => setForm({ ...form, logoUrl: e.target.value })} placeholder="https://" />
-          </label>
-          <label className="form-label">상태
-            <select className="form-select" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as 'active' | 'paused' })}>
-              <option value="active">사용</option>
-              <option value="paused">중지</option>
-            </select>
-          </label>
-          <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
-            <button className="btn btn-secondary" onClick={() => setForm(null)} disabled={saving}>닫기</button>
-            <button className="btn btn-primary" onClick={save} disabled={saving}>{saving ? '저장 중...' : '저장'}</button>
-          </div>
-        </div>
-      )}
 
       <div className="table-wrapper">
         <table className="table">
@@ -204,6 +169,65 @@ export default function AdminAdvertisersPage() {
           </tbody>
         </table>
       </div>
+
+      {form && (
+        <AdminModal
+          title={form.id ? '광고주 수정' : '광고주 추가'}
+          width={600}
+          onClose={() => !saving && setForm(null)}
+          footer={
+            <>
+              {formError && <span role="alert" style={{ marginRight: 'auto', color: 'var(--color-danger)', fontSize: '0.85rem', alignSelf: 'center' }}>{formError}</span>}
+              <button className="btn btn-secondary" onClick={() => setForm(null)} disabled={saving}>닫기</button>
+              <button className="btn btn-primary" onClick={save} disabled={saving}>{saving ? '저장 중...' : '저장'}</button>
+            </>
+          }
+        >
+          <FormSection title="기본 정보">
+            <FieldRow>
+              <Field label="이름">
+                <input className="form-input" value={form.name} maxLength={100} placeholder="예: 루낭트 스튜디오" onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              </Field>
+              <Field label="유형" hint={TYPE_HINT[form.type]}>
+                <select className="form-select" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as AdvertiserType })}>
+                  {(Object.keys(ADVERTISER_TYPE_LABEL_KO) as AdvertiserType[]).map((t) => (
+                    <option key={t} value={t}>{ADVERTISER_TYPE_LABEL_KO[t]}</option>
+                  ))}
+                </select>
+              </Field>
+            </FieldRow>
+
+            {form.type === 'workshop' && (
+              <Field label="연결할 공방" hint="광고에 이 공방의 이름, 사진, 페이지가 쓰여요. 사이트에 공개된 공방만 광고로 보여요.">
+                <select className="form-select" value={form.workshopId} onChange={(e) => setForm({ ...form, workshopId: e.target.value })}>
+                  <option value="">선택해 주세요</option>
+                  {workshops.map((w) => (
+                    <option key={w.id} value={w.id}>{w.name.ko || w.name.en}{w.isPrivate ? ' (비공개)' : ''}</option>
+                  ))}
+                </select>
+              </Field>
+            )}
+          </FormSection>
+
+          <FormSection title="연락처와 로고">
+            <Field label="연락처" hint="관리자만 볼 수 있어요. 사이트에는 나오지 않아요.">
+              <input className="form-input" value={form.contact} maxLength={200} placeholder="전화번호, 이메일 등" onChange={(e) => setForm({ ...form, contact: e.target.value })} />
+            </Field>
+            <Field label="로고 이미지 주소 (https)" hint="광고에 이미지가 없을 때 대신 쓰여요.">
+              <input className="form-input" value={form.logoUrl} placeholder="https://" onChange={(e) => setForm({ ...form, logoUrl: e.target.value })} />
+            </Field>
+          </FormSection>
+
+          <FormSection title="상태">
+            <Field label="상태">
+              <select className="form-select" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as 'active' | 'paused' })}>
+                <option value="active">사용</option>
+                <option value="paused">중지 (이 광고주의 광고가 모두 안 보여요)</option>
+              </select>
+            </Field>
+          </FormSection>
+        </AdminModal>
+      )}
     </div>
   );
 }

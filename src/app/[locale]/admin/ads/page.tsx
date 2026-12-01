@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { getWorkshops } from '@/lib/database';
 import { KOREA_REGIONS } from '@/lib/koreaRegions';
 import {
   AD_SLOTS,
@@ -9,14 +10,19 @@ import {
   formatCtr,
   kstDayEnd,
   kstDayStart,
+  resolveAd,
   safeAdHref,
   slotsForAudience,
   toKstDay,
   type AdAudience,
+  type AdItem,
   type AdLiveState,
   type AdSlotKey,
+  type AdvertiserType,
 } from '@/lib/ads';
-import type { Locale } from '@/types';
+import type { Locale, Workshop } from '@/types';
+import AdminModal, { Field, FieldRow, FormSection } from '@/components/admin/AdminModal';
+import { AdPreview } from '@/components/ads/AdSlot';
 
 interface AdRow {
   id: string;
@@ -34,7 +40,7 @@ interface AdRow {
   link_url: string | null;
 }
 
-interface AdvertiserLite { id: string; name: string; type: string; status: string }
+interface AdvertiserLite { id: string; name: string; type: AdvertiserType; status: string; workshop_id: string | null }
 interface AdStatRow { ad_id: string; impressions: number; clicks: number }
 
 interface FormState {
@@ -82,18 +88,33 @@ const newForm = (): FormState => ({
   linkUrl: '',
 });
 
-const compact = (texts: Record<Locale, string>) =>
+const compact = (texts: Record<Locale, string>): Partial<Record<Locale, string>> =>
   Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
+
+const radioStyle = (selected: boolean): React.CSSProperties => ({
+  flex: '1 1 220px',
+  display: 'flex',
+  gap: '8px',
+  alignItems: 'flex-start',
+  padding: 'var(--space-3)',
+  border: `1.5px solid ${selected ? 'var(--color-accent)' : 'var(--color-border)'}`,
+  background: selected ? 'var(--color-accent-light)' : 'var(--color-surface)',
+  borderRadius: 'var(--radius-md)',
+  cursor: 'pointer',
+});
 
 export default function AdminAdsPage() {
   const [ads, setAds] = useState<AdRow[]>([]);
   const [advertisers, setAdvertisers] = useState<AdvertiserLite[]>([]);
+  const [workshops, setWorkshops] = useState<Workshop[]>([]);
   const [stats, setStats] = useState<Record<string, AdStatRow>>({});
   const [from, setFrom] = useState(plusDays(-6));
   const [to, setTo] = useState(today());
   const [tick, setTick] = useState(0);
   const [form, setForm] = useState<FormState | null>(null);
+  const [tab, setTab] = useState<Locale>('ko');
   const [message, setMessage] = useState('');
+  const [formError, setFormError] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -101,12 +122,14 @@ export default function AdminAdsPage() {
     if (!supabase || !isSupabaseConfigured) return;
     let cancelled = false;
     (async () => {
-      const [adRes, advRes, statRes] = await Promise.all([
+      const [adRes, advRes, statRes, studios] = await Promise.all([
         supabase!.from('ads').select('*').order('created_at', { ascending: false }),
-        supabase!.from('advertisers').select('id, name, type, status').order('name'),
+        supabase!.from('advertisers').select('id, name, type, status, workshop_id').order('name'),
         supabase!.rpc('ad_stats', { p_from: from, p_to: to }),
+        getWorkshops(),
       ]);
       if (cancelled) return;
+      setWorkshops(studios);
       const failure = adRes.error || advRes.error;
       if (failure) {
         setError(/ads|advertisers|schema cache|does not exist/i.test(failure.message) ? MISSING_TABLE : `불러오지 못했어요: ${failure.message}`);
@@ -125,8 +148,15 @@ export default function AdminAdsPage() {
   const advertiserOf = (id: string) => advertisers.find((a) => a.id === id);
   const slotOptions = useMemo(() => (form ? slotsForAudience(form.audience) : []), [form]);
 
+  const openForm = (next: FormState) => {
+    setForm(next);
+    setTab('ko');
+    setFormError('');
+    setMessage('');
+  };
+
   const startEdit = (ad: AdRow) =>
-    setForm({
+    openForm({
       id: ad.id,
       advertiserId: ad.advertiser_id,
       audience: ad.target_audience,
@@ -136,22 +166,49 @@ export default function AdminAdsPage() {
       endDay: toKstDay(ad.ends_at),
       priority: ad.priority,
       status: ad.status,
-      headline: { ...emptyTexts(), ...ad.headline } as Record<Locale, string>,
-      body: { ...emptyTexts(), ...ad.body } as Record<Locale, string>,
+      headline: { ...emptyTexts(), ...ad.headline },
+      body: { ...emptyTexts(), ...ad.body },
       imageUrl: ad.image_url || '',
       linkUrl: ad.link_url || '',
     });
 
+  // What the ad would look like on the site, in the language of the open tab
+  const preview = useMemo(() => {
+    if (!form) return null;
+    const advertiser = advertisers.find((a) => a.id === form.advertiserId);
+    const studio = advertiser?.workshop_id ? workshops.find((w) => w.id === advertiser.workshop_id) : undefined;
+    const item: AdItem = {
+      id: 'preview',
+      slotKey: form.slotKey,
+      audience: form.audience,
+      headline: compact(form.headline),
+      body: compact(form.body),
+      imageUrl: form.imageUrl.trim() || null,
+      linkUrl: form.linkUrl.trim() || null,
+      advertiserName: advertiser?.name || '광고주를 선택해 주세요',
+      advertiserType: advertiser?.type || 'partner_business',
+      workshopId: studio?.id,
+      workshopSlug: studio?.slug,
+      workshopName: studio?.name,
+      workshopImage: studio?.images?.[0],
+    };
+    return resolveAd(item, tab);
+  }, [form, advertisers, workshops, tab]);
+
   const save = async () => {
     if (!form || !supabase) return;
-    setMessage('');
+    setFormError('');
     const advertiser = advertiserOf(form.advertiserId);
-    if (!advertiser) return setMessage('광고주를 선택해 주세요.');
-    if (AD_SLOTS[form.slotKey].audience !== form.audience) return setMessage('이 슬롯은 선택한 대상에 쓸 수 없어요.');
-    if (form.endDay < form.startDay) return setMessage('종료일이 시작일보다 빠를 수 없어요.');
-    if (advertiser.type !== 'workshop' && !form.headline.ko.trim()) return setMessage('공방이 아닌 광고주는 한국어 제목이 필요해요.');
-    if (form.imageUrl.trim() && !/^https:\/\//i.test(form.imageUrl.trim())) return setMessage('이미지 주소는 https:// 로 시작해야 해요.');
-    if (form.linkUrl.trim() && !safeAdHref(form.linkUrl)) return setMessage('연결 주소는 /로 시작하는 사이트 경로이거나 http(s) 주소여야 해요.');
+    if (!advertiser) return setFormError('광고주를 선택해 주세요.');
+    if (AD_SLOTS[form.slotKey].audience !== form.audience) return setFormError('이 슬롯은 선택한 대상에 쓸 수 없어요.');
+    if (!form.startDay || !form.endDay) return setFormError('시작일과 종료일을 입력해 주세요.');
+    if (form.endDay < form.startDay) return setFormError('종료일이 시작일보다 빠를 수 없어요.');
+    if (advertiser.type !== 'workshop' && !form.headline.ko.trim()) {
+      setTab('ko');
+      return setFormError('공방이 아닌 광고주는 한국어 제목이 필요해요.');
+    }
+    if (form.imageUrl.trim() && !/^https:\/\//i.test(form.imageUrl.trim())) return setFormError('이미지 주소는 https:// 로 시작해야 해요.');
+    if (form.linkUrl.trim() && !safeAdHref(form.linkUrl)) return setFormError('연결 주소는 /로 시작하는 사이트 경로이거나 http(s) 주소여야 해요.');
     if (advertiser.type !== 'workshop' && !form.linkUrl.trim()) {
       if (!confirm('연결 주소가 없으면 광고를 눌러도 이동하지 않아요. 그래도 저장할까요?')) return;
     }
@@ -178,7 +235,7 @@ export default function AdminAdsPage() {
     setSaving(false);
 
     if (saveError) {
-      setMessage(`저장하지 못했어요: ${saveError.message}`);
+      setFormError(`저장하지 못했어요: ${saveError.message}`);
       return;
     }
     setForm(null);
@@ -217,92 +274,11 @@ export default function AdminAdsPage() {
           <h1>광고 관리</h1>
           <p>모든 광고에는 사이트에서 &ldquo;추천&rdquo; 표시가 자동으로 붙어요. 광고가 없는 자리는 아무것도 보이지 않아요.</p>
         </div>
-        <button className="btn btn-primary" onClick={() => { setForm(newForm()); setMessage(''); }}>광고 추가</button>
+        <button className="btn btn-primary" onClick={() => openForm(newForm())}>광고 추가</button>
       </div>
 
       {error && <div role="alert" style={{ color: 'var(--color-danger)', marginBottom: 'var(--space-4)' }}>{error}</div>}
       {message && <div role="status" style={{ marginBottom: 'var(--space-4)' }}>{message}</div>}
-
-      {form && (
-        <div className="card" style={{ marginBottom: 'var(--space-6)', display: 'grid', gap: 'var(--space-3)', maxWidth: 720 }}>
-          <h3>{form.id ? '광고 수정' : '광고 추가'}</h3>
-
-          <label className="form-label">광고주
-            <select className="form-select" value={form.advertiserId} onChange={(e) => setForm({ ...form, advertiserId: e.target.value })}>
-              <option value="">선택해 주세요</option>
-              {advertisers.map((a) => (
-                <option key={a.id} value={a.id}>{a.name}{a.status !== 'active' ? ' (중지)' : ''}</option>
-              ))}
-            </select>
-          </label>
-
-          <label className="form-label">보여줄 대상
-            <select
-              className="form-select"
-              value={form.audience}
-              onChange={(e) => {
-                const audience = e.target.value as AdAudience;
-                setForm({ ...form, audience, slotKey: slotsForAudience(audience)[0] });
-              }}
-            >
-              <option value="consumer">체험 사용자 (클래스·축제를 찾는 사람)</option>
-              <option value="workshop_owner">공방 사장님 (관리 화면)</option>
-            </select>
-          </label>
-
-          <label className="form-label">슬롯 (노출 위치)
-            <select className="form-select" value={form.slotKey} onChange={(e) => setForm({ ...form, slotKey: e.target.value as AdSlotKey })}>
-              {slotOptions.map((k) => <option key={k} value={k}>{AD_SLOT_LABEL_KO[k]}</option>)}
-            </select>
-          </label>
-
-          <label className="form-label">지역 (비우면 전국)
-            <select className="form-select" value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })}>
-              <option value="">전국</option>
-              {KOREA_REGIONS.map((r) => <option key={r.key} value={r.key}>{r.label.ko}</option>)}
-            </select>
-          </label>
-
-          <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-            <label className="form-label">시작일
-              <input type="date" className="form-input" value={form.startDay} onChange={(e) => setForm({ ...form, startDay: e.target.value })} />
-            </label>
-            <label className="form-label">종료일 (이 날 끝까지)
-              <input type="date" className="form-input" value={form.endDay} min={form.startDay} onChange={(e) => setForm({ ...form, endDay: e.target.value })} />
-            </label>
-            <label className="form-label">우선순위 (높을수록 먼저)
-              <input type="number" className="form-input" min={-100} max={100} value={form.priority} onChange={(e) => setForm({ ...form, priority: Number(e.target.value) })} />
-            </label>
-          </div>
-
-          {LOCALES.map((l) => (
-            <fieldset key={l} style={{ border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: 'var(--space-3)' }}>
-              <legend style={{ fontSize: '0.85rem' }}>{LOCALE_LABEL[l]} {l === 'ko' ? '(비어 있는 언어는 한국어로 보여요)' : ''}</legend>
-              <input className="form-input" placeholder="제목" value={form.headline[l]} maxLength={80} onChange={(e) => setText('headline', l, e.target.value)} />
-              <textarea className="form-input" placeholder="설명 (선택)" rows={2} value={form.body[l]} maxLength={200} onChange={(e) => setText('body', l, e.target.value)} style={{ marginTop: 'var(--space-2)' }} />
-            </fieldset>
-          ))}
-
-          <label className="form-label">이미지 주소 (https, 비우면 공방/광고주 이미지를 써요)
-            <input className="form-input" value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} placeholder="https://" />
-          </label>
-          <label className="form-label">연결 주소 (/ko/... 사이트 경로 또는 https 주소. 공방 광고주는 비우면 그 공방 페이지로 가요)
-            <input className="form-input" value={form.linkUrl} onChange={(e) => setForm({ ...form, linkUrl: e.target.value })} />
-          </label>
-
-          <label className="form-label">상태
-            <select className="form-select" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as 'active' | 'paused' })}>
-              <option value="active">사용</option>
-              <option value="paused">중지</option>
-            </select>
-          </label>
-
-          <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
-            <button className="btn btn-secondary" onClick={() => setForm(null)} disabled={saving}>닫기</button>
-            <button className="btn btn-primary" onClick={save} disabled={saving}>{saving ? '저장 중...' : '저장'}</button>
-          </div>
-        </div>
-      )}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
         <span>노출·클릭 기간</span>
@@ -363,6 +339,137 @@ export default function AdminAdsPage() {
           노출과 클릭은 개인 정보 없이 광고, 언어, 페이지 경로만 기록해요. 자동으로 지워지지 않으니 가끔 정리해 주세요.
         </span>
       </div>
+
+      {form && (
+        <AdminModal
+          title={form.id ? '광고 수정' : '광고 추가'}
+          onClose={() => !saving && setForm(null)}
+          footer={
+            <>
+              {formError && <span role="alert" style={{ marginRight: 'auto', color: 'var(--color-danger)', fontSize: '0.85rem', alignSelf: 'center' }}>{formError}</span>}
+              <button className="btn btn-secondary" onClick={() => setForm(null)} disabled={saving}>닫기</button>
+              <button className="btn btn-primary" onClick={save} disabled={saving}>{saving ? '저장 중...' : '저장'}</button>
+            </>
+          }
+        >
+          <FormSection title="1. 누구에게, 어디에 보여줄까요" hint="광고주와 노출 위치를 고르세요.">
+            <Field label="광고주">
+              <select className="form-select" value={form.advertiserId} onChange={(e) => setForm({ ...form, advertiserId: e.target.value })}>
+                <option value="">선택해 주세요</option>
+                {advertisers.map((a) => (
+                  <option key={a.id} value={a.id}>{a.name}{a.status !== 'active' ? ' (중지)' : ''}</option>
+                ))}
+              </select>
+            </Field>
+
+            <div role="radiogroup" aria-label="보여줄 대상" style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+              {([
+                ['consumer', '체험 사용자', '클래스와 축제를 찾는 방문자에게 보여요.'],
+                ['workshop_owner', '공방 사장님', '강사·관리자 계정의 관리 화면에만 보여요.'],
+              ] as [AdAudience, string, string][]).map(([value, title, desc]) => (
+                <label key={value} style={radioStyle(form.audience === value)}>
+                  <input
+                    type="radio"
+                    name="audience"
+                    checked={form.audience === value}
+                    onChange={() => setForm({ ...form, audience: value, slotKey: slotsForAudience(value)[0] })}
+                    style={{ marginTop: 3 }}
+                  />
+                  <span><strong>{title}</strong><br /><small style={{ color: 'var(--color-text-muted)' }}>{desc}</small></span>
+                </label>
+              ))}
+            </div>
+
+            <FieldRow>
+              <Field label="노출 위치 (슬롯)">
+                <select className="form-select" value={form.slotKey} onChange={(e) => setForm({ ...form, slotKey: e.target.value as AdSlotKey })}>
+                  {slotOptions.map((k) => <option key={k} value={k}>{AD_SLOT_LABEL_KO[k]}</option>)}
+                </select>
+              </Field>
+              <Field label="지역" hint="비우면 전국에 보여요.">
+                <select className="form-select" value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })}>
+                  <option value="">전국</option>
+                  {KOREA_REGIONS.map((r) => <option key={r.key} value={r.key}>{r.label.ko}</option>)}
+                </select>
+              </Field>
+            </FieldRow>
+          </FormSection>
+
+          <FormSection title="2. 언제까지 보여줄까요">
+            <FieldRow>
+              <Field label="시작일">
+                <input type="date" className="form-input" value={form.startDay} onChange={(e) => setForm({ ...form, startDay: e.target.value })} />
+              </Field>
+              <Field label="종료일" hint="이 날 끝까지 보여요.">
+                <input type="date" className="form-input" value={form.endDay} min={form.startDay} onChange={(e) => setForm({ ...form, endDay: e.target.value })} />
+              </Field>
+              <Field label="우선순위" hint="높을수록 먼저 보여요 (-100 ~ 100).">
+                <input type="number" className="form-input" min={-100} max={100} value={form.priority} onChange={(e) => setForm({ ...form, priority: Number(e.target.value) })} />
+              </Field>
+            </FieldRow>
+          </FormSection>
+
+          <FormSection title="3. 광고 내용" hint="비어 있는 언어는 한국어로 보여요. 공방 광고주는 비워 두면 그 공방의 이름과 사진을 써요.">
+            <div role="tablist" style={{ display: 'flex', gap: 'var(--space-1)', borderBottom: '1px solid var(--color-border)' }}>
+              {LOCALES.map((l) => {
+                const filled = Boolean(form.headline[l].trim() || form.body[l].trim());
+                return (
+                  <button
+                    key={l}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === l}
+                    onClick={() => setTab(l)}
+                    style={{
+                      padding: 'var(--space-2) var(--space-4)',
+                      background: 'none',
+                      border: 'none',
+                      borderBottom: tab === l ? '2px solid var(--color-accent)' : '2px solid transparent',
+                      color: tab === l ? 'var(--color-accent)' : 'var(--color-text-secondary)',
+                      fontWeight: tab === l ? 600 : 400,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {LOCALE_LABEL[l]}{filled ? ' •' : ''}
+                  </button>
+                );
+              })}
+            </div>
+            <Field label={`제목 (${LOCALE_LABEL[tab]})`}>
+              <input className="form-input" value={form.headline[tab]} maxLength={80} placeholder="예: 겨울 한정 캔들 만들기 체험" onChange={(e) => setText('headline', tab, e.target.value)} />
+            </Field>
+            <Field label={`설명 (${LOCALE_LABEL[tab]}, 선택)`}>
+              <textarea className="form-input form-textarea" rows={3} value={form.body[tab]} maxLength={200} placeholder="한두 줄로 짧게 적어 주세요." onChange={(e) => setText('body', tab, e.target.value)} />
+            </Field>
+          </FormSection>
+
+          <FormSection title="4. 이미지와 연결 주소">
+            <Field label="이미지 주소 (https)" hint="비우면 공방 또는 광고주 로고 이미지를 써요.">
+              <input className="form-input" value={form.imageUrl} placeholder="https://" onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} />
+            </Field>
+            <Field label="연결 주소" hint="/ko/... 형태의 사이트 경로나 https 주소예요. 공방 광고주는 비우면 그 공방 페이지로 가요.">
+              <input className="form-input" value={form.linkUrl} placeholder="https:// 또는 /ko/..." onChange={(e) => setForm({ ...form, linkUrl: e.target.value })} />
+            </Field>
+          </FormSection>
+
+          <FormSection title="5. 미리보기" hint={`사이트에서 이렇게 보여요 (${LOCALE_LABEL[tab]}). 광고에는 자동으로 “추천” 표시가 붙어요.`}>
+            {preview ? (
+              <AdPreview ad={preview} variant={form.audience === 'workshop_owner' ? 'owner' : 'card'} />
+            ) : (
+              <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>제목이나 광고주를 입력하면 여기에 보여요.</p>
+            )}
+          </FormSection>
+
+          <FormSection title="6. 상태">
+            <Field label="상태">
+              <select className="form-select" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as 'active' | 'paused' })}>
+                <option value="active">사용 (기간이 되면 보여요)</option>
+                <option value="paused">중지 (보여주지 않아요)</option>
+              </select>
+            </Field>
+          </FormSection>
+        </AdminModal>
+      )}
     </div>
   );
 }
