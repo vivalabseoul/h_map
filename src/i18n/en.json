@@ -279,5 +279,10 @@
     "directions_naver": "Naver directions",
     "start": "Start",
     "from_previous": "{km} from the previous stop"
+  },
+  "ads": {
+    "label": "Recommended",
+    "disclosure": "Recommended content provided by an advertiser.",
+    "close": "Close this recommendation"
   }
 }

@@ -15,6 +15,10 @@ import styles from './DetailLayout.module.css';
 import WorkshopClassesSection from './WorkshopClassesSection';
 import { useNearbyForStudio } from '@/hooks/useNearby';
 import NearbySection from './NearbySection';
+import AdSlot from './ads/AdSlot';
+import { useAds } from '@/hooks/useAds';
+import { placeNearbyAd } from '@/lib/ads';
+import { getKoreaRegion } from '@/lib/koreaRegions';
 import type { CourseStopView } from './course/CourseView';
 import { buildStudioPageNearby } from '@/lib/nearbyView';
 import { formatDistance } from '@/lib/distance';
@@ -86,6 +90,9 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
 
   const { content: nearby, bookableIds } = useNearbyForStudio(workshop);
   const nearbySection = useMemo(() => buildStudioPageNearby(nearby, bookableIds, locale, t), [nearby, bookableIds, locale, t]);
+  // An ad may take the first cell of the studio list (studio advertisers only); otherwise it is a separate labelled card
+  const studioAds = useAds('studio_detail_bottom', { region: getKoreaRegion(workshop.address)?.key ?? null });
+  const adPlacement = placeNearbyAd(studioAds[0], nearby.kind === 'studios' && Boolean(nearbySection));
   const courseOrigin = useMemo<CourseStopView>(
     () => ({
       id: workshop.id,
@@ -362,7 +369,15 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
       </div>
 
       {/* Good places to explore together: events nearby, else farther events, else nearby studios, else hidden */}
-      {nearbySection && <NearbySection {...nearbySection} origin={courseOrigin} />}
+      {nearbySection && (
+        <NearbySection
+          {...nearbySection}
+          places={adPlacement === 'top' ? nearbySection.places.filter((p) => p.id !== studioAds[0]?.workshopId) : nearbySection.places}
+          origin={courseOrigin}
+          topAd={adPlacement === 'top' ? <AdSlot slotKey="studio_detail_bottom" ads={studioAds} variant="nearby" /> : undefined}
+        />
+      )}
+      {adPlacement === 'below' && <AdSlot slotKey="studio_detail_bottom" ads={studioAds} variant="card" />}
     </div>
   );
 

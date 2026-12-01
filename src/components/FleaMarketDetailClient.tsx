@@ -11,6 +11,10 @@ import { getEventStatus, formatEventDate } from '@/lib/eventStatus';
 import EventStatusChip from '@/components/EventStatusChip';
 import { useNearbyStudiosForEvent } from '@/hooks/useNearby';
 import NearbySection from './NearbySection';
+import AdSlot from './ads/AdSlot';
+import { useAds } from '@/hooks/useAds';
+import { placeNearbyAd } from '@/lib/ads';
+import { getKoreaRegion } from '@/lib/koreaRegions';
 import type { CourseStopView } from './course/CourseView';
 import { buildEventPageNearby } from '@/lib/nearbyView';
 import { formatDistance } from '@/lib/distance';
@@ -35,6 +39,9 @@ export default function FleaMarketDetailClient({ market }: FleaMarketDetailClien
     () => buildEventPageNearby(nearbyStudios, bookableIds, locale, t),
     [nearbyStudios, bookableIds, locale, t],
   );
+  // An ad may take the first cell of the studio list (studio advertisers only); otherwise it is a separate labelled card
+  const eventAds = useAds('event_detail_studios', { region: getKoreaRegion(market.address)?.key ?? null });
+  const adPlacement = placeNearbyAd(eventAds[0], Boolean(nearbySection));
   const courseOrigin = useMemo<CourseStopView>(
     () => ({
       id: market.id,
@@ -227,7 +234,15 @@ export default function FleaMarketDetailClient({ market }: FleaMarketDetailClien
       </div>
 
       {/* 함께 둘러보기 좋은 곳 (Good places to explore together - Festivals prioritized first) */}
-      {nearbySection && <NearbySection {...nearbySection} origin={courseOrigin} />}
+      {nearbySection && (
+        <NearbySection
+          {...nearbySection}
+          places={adPlacement === 'top' ? nearbySection.places.filter((p) => p.id !== eventAds[0]?.workshopId) : nearbySection.places}
+          origin={courseOrigin}
+          topAd={adPlacement === 'top' ? <AdSlot slotKey="event_detail_studios" ads={eventAds} variant="nearby" /> : undefined}
+        />
+      )}
+      {adPlacement === 'below' && <AdSlot slotKey="event_detail_studios" ads={eventAds} variant="card" />}
     </div>
   );
 }

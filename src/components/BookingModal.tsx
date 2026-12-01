@@ -9,6 +9,8 @@ import { useModalHistory } from '@/hooks/useModalHistory';
 import { getWorkshopById, getBookedParticipants, bookCourse } from '@/lib/database';
 import { todayKst } from '@/lib/eventStatus';
 import BookingCourseSuggestion from './course/BookingCourseSuggestion';
+import BookingCompleteAd from './ads/BookingCompleteAd';
+import { getKoreaRegion } from '@/lib/koreaRegions';
 
 interface BookingModalProps {
   course: Course;
@@ -154,6 +156,7 @@ export default function BookingModal({ course, onClose }: BookingModalProps) {
             {result.status === 'confirmed' ? t('booking.alert_booking_complete') : t('booking.alert_booking_complete_pending')}
           </p>
           {workshop && <BookingCourseSuggestion workshop={workshop} />}
+          <BookingCompleteAd region={workshop ? getKoreaRegion(workshop.address)?.key ?? null : null} />
           <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
             <button className="btn btn-secondary" style={{ flex: 1 }} onClick={onClose}>{t('common.close')}</button>
             <button className="btn btn-primary" style={{ flex: 2 }} onClick={() => goTo('/my/bookings')}>

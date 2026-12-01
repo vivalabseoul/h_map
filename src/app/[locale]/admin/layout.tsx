@@ -1,6 +1,6 @@
 'use client';
 import React from 'react';
-import { LayoutDashboard, Users, Store, BookOpen, MessageSquare, Star, Tent, PlusCircle, Globe, User, Megaphone, Activity, Link2 } from 'lucide-react';
+import { LayoutDashboard, Users, Store, BookOpen, MessageSquare, Star, Tent, PlusCircle, Globe, User, Megaphone, Activity, Link2, Building2, Tag } from 'lucide-react';
 import Sidebar, { SidebarItem } from '@/components/Sidebar';
 import RoleGuard from '@/components/RoleGuard';
 import { useLanguage } from '@/context/LanguageContext';
@@ -20,6 +20,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             { href: '/admin', label: t('admin.dashboard'), icon: <LayoutDashboard size={18} /> },
             { href: '/admin/reports', label: '보고서 관리', icon: <Activity size={18} /> },
             { href: '/admin/connections', label: '연결 통계', icon: <Link2 size={18} /> },
+            { href: '/admin/advertisers', label: '광고주 관리', icon: <Building2 size={18} /> },
+            { href: '/admin/ads', label: '광고 관리', icon: <Tag size={18} /> },
             { href: '/admin/members', label: t('admin.members'), icon: <Users size={18} /> },
             { href: '/admin/role_requests', label: '등급 승인 관리', icon: <Users size={18} /> },
             { href: '/admin/workshops', label: t('admin.workshops') || '스튜디오 관리', icon: <Store size={18} /> },

@@ -35,10 +35,12 @@ interface NearbySectionProps {
   places: NearbyPlace[];
   /** The page's own place. With it the section offers a list / map switch and reports clicks. */
   origin?: CourseStopView;
+  /** A labelled ad shown as the first cell of the list (only for a studio advertiser, see placeNearbyAd) */
+  topAd?: React.ReactNode;
 }
 
 /** "Good places to explore together". Renders nothing when there is nothing to show, so no empty title is left behind. */
-export default function NearbySection({ title, note, places, origin }: NearbySectionProps) {
+export default function NearbySection({ title, note, places, origin, topAd }: NearbySectionProps) {
   const { t, locale } = useLanguage();
   const [view, setView] = useState<'list' | 'map'>('list');
 
@@ -56,7 +58,7 @@ export default function NearbySection({ title, note, places, origin }: NearbySec
     [places],
   );
 
-  if (places.length === 0) return null;
+  if (places.length === 0 && !topAd) return null;
 
   const toggleButton = (value: 'list' | 'map', label: string) => (
     <button
@@ -98,6 +100,7 @@ export default function NearbySection({ title, note, places, origin }: NearbySec
           <CourseView origin={origin} stops={stops} />
         ) : (
           <div className={styles.nearbyGrid}>
+            {topAd}
             {places.map((place) => (
               <Link
                 href={place.linkUrl}

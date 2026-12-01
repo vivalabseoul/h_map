@@ -279,5 +279,10 @@
     "directions_naver": "NAVERで経路検索",
     "start": "出発",
     "from_previous": "前の場所から{km}"
+  },
+  "ads": {
+    "label": "おすすめ",
+    "disclosure": "広告主が提供するおすすめコンテンツです。",
+    "close": "このおすすめを閉じる"
   }
 }

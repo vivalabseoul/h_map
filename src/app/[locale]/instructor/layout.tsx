@@ -1,5 +1,7 @@
 'use client';
 import React from 'react';
+import { usePathname } from 'next/navigation';
+import OwnerAd from '@/components/ads/OwnerAd';
 import { LayoutDashboard, Store, BookOpen, User, Calendar } from 'lucide-react';
 import Sidebar from '@/components/Sidebar';
 import RoleGuard from '@/components/RoleGuard';
@@ -7,6 +9,13 @@ import { useLanguage } from '@/context/LanguageContext';
 
 export default function InstructorLayout({ children }: { children: React.ReactNode }) {
   const { t } = useLanguage();
+  const pathname = usePathname() || '';
+  // Studio-owner ads appear only on the class form and the bookings screen, as one small card
+  const ownerSlot = /\/instructor\/courses\/new\/?$/.test(pathname)
+    ? 'owner_class_new'
+    : /\/instructor\/bookings\/?$/.test(pathname)
+      ? 'owner_bookings'
+      : null;
 
   return (
     <RoleGuard allowedRoles={['instructor', 'super_admin', 'manager']}>
@@ -22,7 +31,10 @@ export default function InstructorLayout({ children }: { children: React.ReactNo
             { href: '/instructor/bookings', label: '예약 현황', icon: <Calendar size={18} /> },
           ]}
         />
-        <div className="dashboard-content">{children}</div>
+        <div className="dashboard-content">
+          {ownerSlot && <OwnerAd slotKey={ownerSlot} />}
+          {children}
+        </div>
       </div>
     </RoleGuard>
   );

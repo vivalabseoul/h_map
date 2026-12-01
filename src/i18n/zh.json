@@ -279,5 +279,10 @@
     "directions_naver": "Naver 导航",
     "start": "出发",
     "from_previous": "距上一站 {km}"
+  },
+  "ads": {
+    "label": "推荐",
+    "disclosure": "由广告主提供的推荐内容。",
+    "close": "关闭此推荐"
   }
 }

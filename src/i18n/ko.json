@@ -279,5 +279,10 @@
     "directions_naver": "네이버 길찾기",
     "start": "출발",
     "from_previous": "앞 장소에서 {km}"
+  },
+  "ads": {
+    "label": "추천",
+    "disclosure": "광고주가 제공하는 추천 콘텐츠예요.",
+    "close": "이 추천 닫기"
   }
 }
