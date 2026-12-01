@@ -15,3 +15,6 @@ AS $$
 $$;
 
 GRANT EXECUTE ON FUNCTION public.workshop_exists(text) TO anon, authenticated;
+
+-- 새 함수를 API(PostgREST)가 바로 인식하도록 스키마 캐시를 갱신
+NOTIFY pgrst, 'reload schema';

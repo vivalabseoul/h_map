@@ -6,7 +6,8 @@ import { useAuth } from '@/context/AuthContext';
 import { createBooking, createNotification } from '@/lib/database';
 import { formatPrice } from '@/lib/utils';
 import { getFallbackImage } from '@/lib/imageUtils';
-import type { Course } from '@/types';
+import type { Course, Locale } from '@/types';
+import { isCourseBookable } from '@/lib/courseStatus';
 import CourseDetailModal from './CourseDetailModal';
 import styles from './CourseCard.module.css';
 
@@ -14,6 +15,9 @@ interface CourseCardProps {
   course: Course;
   region?: string;
 }
+
+const BOOK_LABEL: Record<Locale, string> = { ko: '예약하기', en: 'Book now', ja: '予約する', zh: '立即预约' };
+const DETAIL_LABEL: Record<Locale, string> = { ko: '상세보기', en: 'View Details', ja: '詳細を見る', zh: '查看详情' };
 
 export default function CourseCard({ course, region }: CourseCardProps) {
   const { locale, t } = useLanguage();
@@ -131,7 +135,7 @@ export default function CourseCard({ course, region }: CourseCardProps) {
           className={`${styles.applyBtn}`}
           onClick={handleViewDetails}
         >
-          {locale === 'ko' ? '상세보기' : 'View Details'}
+          {isCourseBookable(course) ? (BOOK_LABEL[locale] || BOOK_LABEL.en) : (DETAIL_LABEL[locale] || DETAIL_LABEL.en)}
         </button>
       </div>
 
