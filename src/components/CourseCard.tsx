@@ -2,13 +2,12 @@
 import React, { useState, useCallback } from 'react';
 import { Clock, DollarSign, Users, Calendar } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-import { useAuth } from '@/context/AuthContext';
-import { createBooking, createNotification } from '@/lib/database';
 import { formatPrice } from '@/lib/utils';
 import { getFallbackImage } from '@/lib/imageUtils';
 import type { Course, Locale } from '@/types';
 import { isCourseBookable } from '@/lib/courseStatus';
 import CourseDetailModal from './CourseDetailModal';
+import BookingModal from './BookingModal';
 import styles from './CourseCard.module.css';
 
 interface CourseCardProps {
@@ -22,7 +21,8 @@ const DETAIL_LABEL: Record<Locale, string> = { ko: '상세보기', en: 'View Det
 export default function CourseCard({ course, region }: CourseCardProps) {
   const { locale, t } = useLanguage();
   const [showModal, setShowModal] = useState(false);
-  const isOpen = course.status === 'open';
+  const [showBooking, setShowBooking] = useState(false);
+  const canBook = isCourseBookable(course);
 
   const handleViewDetails = () => {
     setShowModal(true);
@@ -131,12 +131,26 @@ export default function CourseCard({ course, region }: CourseCardProps) {
           {t('workshop.spots_left').replace('spots left', '')} {course.maxParticipants}명 정원
         </span>
 
-        <button
-          className={`${styles.applyBtn}`}
-          onClick={handleViewDetails}
-        >
-          {isCourseBookable(course) ? (BOOK_LABEL[locale] || BOOK_LABEL.en) : (DETAIL_LABEL[locale] || DETAIL_LABEL.en)}
-        </button>
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          {canBook ? (
+            <>
+              <button
+                type="button"
+                onClick={handleViewDetails}
+                style={{ background: 'none', border: 'none', padding: '6px 4px', cursor: 'pointer', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', textDecoration: 'underline' }}
+              >
+                {DETAIL_LABEL[locale] || DETAIL_LABEL.en}
+              </button>
+              <button className={`${styles.applyBtn}`} onClick={() => setShowBooking(true)}>
+                {BOOK_LABEL[locale] || BOOK_LABEL.en}
+              </button>
+            </>
+          ) : (
+            <button className={`${styles.applyBtn}`} onClick={handleViewDetails}>
+              {DETAIL_LABEL[locale] || DETAIL_LABEL.en}
+            </button>
+          )}
+        </div>
       </div>
 
       {showModal && (
@@ -145,6 +159,8 @@ export default function CourseCard({ course, region }: CourseCardProps) {
           onClose={() => setShowModal(false)} 
         />
       )}
+
+      {showBooking && <BookingModal course={course} onClose={() => setShowBooking(false)} />}
     </div>
   );
 }

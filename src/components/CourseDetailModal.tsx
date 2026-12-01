@@ -5,6 +5,8 @@ import type { Course, Workshop } from '@/types';
 import { useLanguage } from '@/context/LanguageContext';
 import { getWorkshopById } from '@/lib/database';
 import { MapPin, Calendar, Clock, DollarSign, Users, X } from 'lucide-react';
+import { normalizeExternalLink, isCourseBookable } from '@/lib/courseStatus';
+import BookingModal from './BookingModal';
 
 interface CourseDetailModalProps {
   course: Course;
@@ -14,7 +16,9 @@ interface CourseDetailModalProps {
 export default function CourseDetailModal({ course, onClose }: CourseDetailModalProps) {
   const { t, locale } = useLanguage();
   const [workshop, setWorkshop] = useState<Workshop | null>(null);
-  const isOpen = course.status === 'open';
+  const isOpen = isCourseBookable(course);
+  const [showBooking, setShowBooking] = useState(false);
+  const externalLink = normalizeExternalLink(course.externalLink);
 
   // Make sure onClose is stable or use useModalHistory carefully
   const handleClose = useCallback(() => {
@@ -36,14 +40,6 @@ export default function CourseDetailModal({ course, onClose }: CourseDetailModal
     zh: ['日', '一', '二', '三', '四', '五', '六']
   };
   const getDays = () => daysLabel[locale] || daysLabel.en;
-
-  const handleBookClick = () => {
-    if (course.externalLink) {
-      window.open(course.externalLink, '_blank');
-    } else {
-      alert(locale === 'ko' ? '예약은 공방 홈페이지나 연락처로 직접 문의해주세요.' : 'Please contact the studio directly to book.');
-    }
-  };
 
   const getParsedDescription = () => {
     if (!course.description) return null;
@@ -100,6 +96,7 @@ export default function CourseDetailModal({ course, onClose }: CourseDetailModal
   if (!mounted) return null;
 
   return createPortal(
+    <>
     <div className="course-detail-overlay" onClick={onClose}>
       <div className="course-detail-content" onClick={e => e.stopPropagation()}>
         <div style={{ position: 'sticky', top: 0, background: 'var(--color-bg)', zIndex: 10, padding: 'var(--space-4)', borderBottom: '1px solid var(--color-border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -225,21 +222,25 @@ export default function CourseDetailModal({ course, onClose }: CourseDetailModal
           <button className="btn btn-secondary" onClick={onClose} style={{ flex: 1, padding: 'var(--space-3)' }}>
             {locale === 'ko' ? '닫기' : 'Close'}
           </button>
-          <button className="btn btn-primary" onClick={handleBookClick} disabled={!isOpen} style={{ flex: 2, padding: 'var(--space-3)' }}>
-            {locale === 'ko' 
-              ? (isOpen ? '예약 / 문의하기' : '마감됨')
-              : (isOpen ? 'Book / Inquire' : 'Closed')}
+          <button className="btn btn-primary" onClick={() => setShowBooking(true)} disabled={!isOpen} style={{ flex: 2, padding: 'var(--space-3)' }}>
+            {locale === 'ko'
+              ? (isOpen ? '예약하기' : '마감됨')
+              : (isOpen ? 'Book now' : 'Closed')}
           </button>
         </div>
         
-          {course.externalLink && isOpen && (
-            <div style={{ marginTop: 'var(--space-2)', textAlign: 'right', fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-              * {locale === 'ko' ? '버튼 클릭 시 외부 예약 페이지(새 창)로 이동합니다.' : 'Booking button will open an external page in a new window.'}
+          {externalLink && (
+            <div style={{ marginTop: 'var(--space-2)', textAlign: 'right', fontSize: '0.85rem' }}>
+              <a href={externalLink} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-text-secondary)', textDecoration: 'underline' }}>
+                {locale === 'ko' ? '공방 문의/예약 링크 열기' : 'Open the studio\'s inquiry / booking link'}
+              </a>
             </div>
           )}
         </div>
       </div>
-    </div>,
+    </div>
+    {showBooking && <BookingModal course={course} onClose={() => setShowBooking(false)} />}
+    </>,
     document.body
   );
 }

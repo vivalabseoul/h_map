@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import Link from '@/components/LocalizedLink';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
-import { getBookingsByUser, updateBookingStatus } from '@/lib/database';
+import { getBookingsByUser, cancelBooking } from '@/lib/database';
 import type { Booking } from '@/types';
 
 export default function MyBookingsPage() {
@@ -18,10 +18,11 @@ export default function MyBookingsPage() {
   const handleCancel = async (bookingId: string) => {
     if (!confirm(t('common.confirm_cancel'))) return;
     try {
-      await updateBookingStatus(bookingId, 'cancelled');
+      await cancelBooking(bookingId);
       setBookings((prev) => prev.map((b) => b.id === bookingId ? { ...b, status: 'cancelled' } : b));
     } catch (err) {
       console.error(err);
+      alert(t('booking.status_change_fail'));
     }
   };
 

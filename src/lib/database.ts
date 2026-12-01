@@ -532,30 +532,37 @@ export async function deleteCourse(id: string): Promise<void> {
 // ==========================================
 // Bookings
 // ==========================================
-export async function createBooking(courseId: string, userId: string, userName: string, selectedDate: string, selectedTime: string, participants: number = 1, userPhone: string = '', status: string = 'pending'): Promise<string> {
+/**
+ * Books a class through the `book_course` database function (scripts/booking_rpc.sql):
+ * it checks the login, the class period/weekday/time and the remaining seats in one transaction.
+ * Throws an Error whose message is the failure code (SLOT_FULL, ALREADY_BOOKED, ...).
+ */
+export async function bookCourse(
+  courseId: string,
+  selectedDate: string,
+  selectedTime: string,
+  participants: number,
+  userPhone: string,
+  userName: string,
+): Promise<{ id: string; status: string }> {
   if (!supabase) throw new Error('Supabase not configured');
-  const { data: res, error } = await supabase.from('bookings').insert({
-    course_id: courseId, user_id: userId, user_name: userName, user_phone: userPhone, status,
-    selected_date: selectedDate, selected_time: selectedTime, participants
-  }).select('id').single();
-  if (error) throw error;
-
-  // Note: We no longer increment the global 'current_participants' on the course.
-  // Bookings limits are calculated dynamically per time slot.
-
-  return res.id;
+  const { data, error } = await supabase.rpc('book_course', {
+    p_course_id: courseId,
+    p_date: selectedDate,
+    p_time: selectedTime,
+    p_participants: participants,
+    p_phone: userPhone,
+    p_name: userName,
+  });
+  if (error) throw new Error(error.message || 'BOOKING_FAILED');
+  return data as { id: string; status: string };
 }
-
-export async function cancelBooking(bookingId: string, courseId: string): Promise<void> {
+/** A member cancels their own booking (pending or confirmed) through the `cancel_booking` database function. */
+export async function cancelBooking(bookingId: string): Promise<void> {
   if (!supabase) throw new Error('Supabase not configured');
-  await supabase.from('bookings').update({ status: 'cancelled' }).eq('id', bookingId);
-  
-  const { data: c } = await supabase.from('courses').select('current_participants').eq('id', courseId).single();
-  if (c) {
-    await supabase.from('courses').update({ current_participants: Math.max(0, (c.current_participants || 1) - 1) }).eq('id', courseId);
-  }
+  const { error } = await supabase.rpc('cancel_booking', { p_booking_id: bookingId });
+  if (error) throw new Error(error.message || 'CANCEL_FAILED');
 }
-
 export async function updateBookingStatus(bookingId: string, status: string): Promise<void> {
   if (!supabase) throw new Error('Supabase not configured');
   await supabase.from('bookings').update({ status }).eq('id', bookingId);
@@ -819,21 +826,15 @@ export async function incrementVendorApplicationClick(id: string): Promise<void>
   await supabase.rpc('increment_application_clicks', { market_id: id });
 }
 
+/** People already holding seats (pending + confirmed) in a time slot, computed by the database so it counts everyone's bookings. */
 export async function getBookedParticipants(courseId: string, date: string, time: string): Promise<number> {
   if (!supabase) return 0;
-  const { data, error } = await supabase.from('bookings')
-    .select('participants')
-    .eq('course_id', courseId)
-    .eq('selected_date', date)
-    .eq('selected_time', time)
-    .eq('status', 'confirmed');
-    
+  const { data, error } = await supabase.rpc('course_slot_booked', { p_course_id: courseId, p_date: date, p_time: time });
   if (error) {
     console.error('Failed to get booked participants', error);
     return 0;
   }
-  
-  return data.reduce((sum, b) => sum + (b.participants || 1), 0);
+  return typeof data === 'number' ? data : 0;
 }
 
 // ==========================================
