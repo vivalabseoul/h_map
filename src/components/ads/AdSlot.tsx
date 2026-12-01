@@ -3,7 +3,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import LocalizedLink from '@/components/LocalizedLink';
 import { useLanguage } from '@/context/LanguageContext';
-import { AD_SLOTS, browserStorage, dismissAd, recordAdEvent, shouldRenderSlot, type AdSlotKey, type ResolvedAd } from '@/lib/ads';
+import { AD_SLOTS, AD_SLOT_LABEL_KO, browserStorage, dismissAd, recordAdEvent, shouldRenderSlot, showEmptySlotHint, type AdSlotKey, type ResolvedAd } from '@/lib/ads';
+import { useAuth } from '@/context/AuthContext';
 import styles from '../DetailLayout.module.css';
 
 type Variant = 'card' | 'nearby' | 'owner';
@@ -155,6 +156,7 @@ export function AdPreview({ ad, variant }: { ad: ResolvedAd; variant: Variant })
 
 export default function AdSlot({ slotKey, ads, variant = 'card' }: AdSlotProps) {
   const { locale, t } = useLanguage();
+  const { userRole } = useAuth();
   const [closed, setClosed] = useState(false);
   const ref = useRef<HTMLElement | null>(null);
 
@@ -165,7 +167,39 @@ export default function AdSlot({ slotKey, ads, variant = 'card' }: AdSlotProps) 
     if (ad) recordAdEvent(ad.id, 'impression', locale);
   });
 
-  // Nothing to show means nothing is rendered: no box, no title, no gap
+  // Visitors: nothing to show means nothing is rendered (no box, no title, no gap).
+  // Admins: a dashed marker shows where the empty slot is.
+  if (showEmptySlotHint(ads, userRole)) {
+    return (
+      <aside
+        style={{
+          marginTop: 'var(--space-4)',
+          padding: variant === 'owner' ? 'var(--space-2) var(--space-3)' : 'var(--space-3) var(--space-4)',
+          border: '2px dashed var(--color-accent)',
+          borderRadius: 'var(--radius-lg, 12px)',
+          background: 'var(--color-accent-light)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap',
+        }}
+      >
+        <span>
+          <strong style={{ color: 'var(--color-accent)' }}>광고 자리</strong>
+          <span style={{ marginLeft: 8, fontSize: '0.82rem', color: 'var(--color-text-secondary)' }}>
+            {AD_SLOT_LABEL_KO[slotKey]} · 지금 광고가 없어요
+          </span>
+        </span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', fontSize: '0.78rem' }}>
+          <span style={{ color: 'var(--color-text-muted)' }}>관리자에게만 보여요</span>
+          <LocalizedLink href="/admin/ads" style={{ color: 'var(--color-accent)', fontWeight: 600, textDecoration: 'underline' }}>
+            광고 등록하기
+          </LocalizedLink>
+        </span>
+      </aside>
+    );
+  }
   if (!shouldRenderSlot(ads) || !ad || closed) return null;
 
   const onClick = () => recordAdEvent(ad.id, 'click', locale);

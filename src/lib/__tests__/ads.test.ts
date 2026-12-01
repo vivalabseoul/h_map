@@ -6,6 +6,7 @@ import {
   kstDayEnd,
   kstDayStart,
   placeNearbyAd,
+  showEmptySlotHint,
   toKstDay,
   AD_SLOTS,
   adEventKey,
@@ -288,5 +289,24 @@ describe('admin helpers', () => {
   it('formats the click-through rate', () => {
     expect(formatCtr(200, 5)).toBe('2.5%');
     expect(formatCtr(0, 0)).toBe('-');
+  });
+});
+
+describe('showEmptySlotHint', () => {
+  it('shows the "ad space" marker to admins when a slot is empty', () => {
+    expect(showEmptySlotHint([], 'super_admin')).toBe(true);
+    expect(showEmptySlotHint([], 'manager')).toBe(true);
+  });
+
+  it('keeps empty slots invisible for everyone else', () => {
+    expect(showEmptySlotHint([], 'member')).toBe(false);
+    expect(showEmptySlotHint([], 'instructor')).toBe(false);
+    expect(showEmptySlotHint([], 'market_coordinator')).toBe(false);
+    expect(showEmptySlotHint([], null)).toBe(false);
+    expect(showEmptySlotHint([], undefined)).toBe(false);
+  });
+
+  it('shows no marker when the slot has an ad, even to admins', () => {
+    expect(showEmptySlotHint([{ id: 'a' }], 'super_admin')).toBe(false);
   });
 });

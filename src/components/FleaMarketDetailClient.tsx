@@ -242,7 +242,7 @@ export default function FleaMarketDetailClient({ market }: FleaMarketDetailClien
           topAd={adPlacement === 'top' ? <AdSlot slotKey="event_detail_studios" ads={eventAds} variant="nearby" /> : undefined}
         />
       )}
-      {adPlacement === 'below' && <AdSlot slotKey="event_detail_studios" ads={eventAds} variant="card" />}
+      {adPlacement !== 'top' && <AdSlot slotKey="event_detail_studios" ads={eventAds} variant="card" />}
     </div>
   );
 }

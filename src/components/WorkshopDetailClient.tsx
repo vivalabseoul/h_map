@@ -377,7 +377,7 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
           topAd={adPlacement === 'top' ? <AdSlot slotKey="studio_detail_bottom" ads={studioAds} variant="nearby" /> : undefined}
         />
       )}
-      {adPlacement === 'below' && <AdSlot slotKey="studio_detail_bottom" ads={studioAds} variant="card" />}
+      {adPlacement !== 'top' && <AdSlot slotKey="studio_detail_bottom" ads={studioAds} variant="card" />}
     </div>
   );
 

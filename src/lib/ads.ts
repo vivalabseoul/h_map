@@ -158,6 +158,17 @@ export function placeNearbyAd(ad: ResolvedAd | undefined, hasStudioList: boolean
   return hasStudioList && ad.advertiserType === 'workshop' ? 'top' : 'below';
 }
 
+/** Accounts that run the site: they see where an empty ad slot is. */
+export const ADMIN_AD_ROLES: readonly UserRole[] = ['super_admin', 'manager'];
+
+/**
+ * An empty slot is invisible to visitors, but an admin sees a dashed "ad space" marker there,
+ * so it is easy to tell where ads can go and which places are still empty.
+ */
+export function showEmptySlotHint(ads: readonly unknown[], role: UserRole | null | undefined): boolean {
+  return ads.length === 0 && Boolean(role && ADMIN_AD_ROLES.includes(role));
+}
+
 /** A slot with nothing to show renders nothing at all: no box, no title. */
 export const shouldRenderSlot = (ads: readonly unknown[]): boolean => ads.length > 0;
 
