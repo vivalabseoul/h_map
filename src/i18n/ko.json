@@ -254,5 +254,17 @@
     "ja": "日本語",
     "zh": "中文",
     "ko": "한국어"
+  },
+  "nearby": {
+    "title_events_near": "함께 둘러보기 좋은 곳",
+    "title_events_far": "조금 더 가면 만나는 축제",
+    "title_studios_for_studio": "근처에서 함께 해 볼 만한 클래스",
+    "title_studios_for_event": "행사 근처 공방",
+    "title_studios_for_event_far": "조금 더 가면 만나는 공방",
+    "radius_note": "반경 {km}km 이내",
+    "far_hint": "가까운 곳에 없어 {km}km까지 넓혀 보여드려요",
+    "far_hint_studios": "근처에 행사가 없어 공방을 보여드려요",
+    "bookable": "예약 가능",
+    "class_preparing": "클래스 준비중"
   }
 }

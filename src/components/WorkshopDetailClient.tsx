@@ -1,20 +1,21 @@
 'use client';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { ArrowLeft, Navigation, Share2, MapPin, Phone, Globe, Star, MessageCircle, Link as LinkIcon, Map, List } from 'lucide-react';
 import { FaInstagram, FaFacebook, FaYoutube } from 'react-icons/fa';
 import { useLanguage } from '@/context/LanguageContext';
 import { getDynamicCategories } from '@/lib/categoryUtils';
 import { getFallbackImage } from '@/lib/imageUtils';
-import type { Workshop, Course, AppUser, FleaMarket } from '@/types';
-import { getCoursesByWorkshop, getUserProfile, getWorkshopById, incrementWorkshopLinkClick, getFleaMarkets, recordPageView } from '@/lib/database';
+import type { Workshop, Course, AppUser } from '@/types';
+import { getCoursesByWorkshop, getUserProfile, getWorkshopById, incrementWorkshopLinkClick, recordPageView } from '@/lib/database';
 import { useAuth } from '@/context/AuthContext';
 import { isEventVisible, formatEventDate } from '@/lib/eventStatus';
 import ReviewSection from './ReviewSection';
 import styles from './DetailLayout.module.css';
 import WorkshopClassesSection from './WorkshopClassesSection';
-import { findNearby, nearbyRadiusNote } from '@/lib/nearby';
+import { NEARBY_EVENT_RADII_KM } from '@/lib/nearby';
+import { useNearbyForStudio } from '@/hooks/useNearby';
+import NearbySection, { type NearbyPlace } from './NearbySection';
 import { formatDistance } from '@/lib/distance';
 import { PLACE_TYPE_COLORS } from '@/lib/placeTypes';
 
@@ -28,7 +29,6 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
   const { user, loading } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [instructor, setInstructor] = useState<AppUser | null>(null);
-  const [allFleaMarkets, setAllFleaMarkets] = useState<FleaMarket[]>([]);
 
   const [currentRating, setCurrentRating] = useState(workshop.rating);
   const [currentReviewCount, setCurrentReviewCount] = useState(workshop.reviewCount);
@@ -41,7 +41,6 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
     
     getCoursesByWorkshop(workshop.id).then(setCourses);
     getUserProfile(workshop.ownerId).then(setInstructor);
-    getFleaMarkets().then(setAllFleaMarkets);
     recordPageView(`/workshops/${workshop.slug || workshop.id}`, workshop.id);
     setCurrentRating(workshop.rating);
     setCurrentReviewCount(workshop.reviewCount);
@@ -84,26 +83,47 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
     });
   }, [courses, user, workshop.ownerId]);
 
-  const nearbyPlaces = useMemo(() => {
-    // A workshop page only suggests festivals within the nearby radius (see lib/nearby.ts)
-    const visibleEvents = (allFleaMarkets || []).filter((m) => isEventVisible(m));
-    return findNearby(workshop, visibleEvents).map(({ item: m, distanceKm }) => {
-      const name = m.name[locale] || m.name.ko || m.name.en || '';
-      const desc = m.description[locale] || m.description.ko || m.description.en || '';
+  const nearby = useNearbyForStudio(workshop);
+
+  const nearbySection = useMemo<{ title: string; note: string; places: NearbyPlace[] } | null>(() => {
+    if (nearby.kind === 'none') return null;
+    const radiusNote = t('nearby.radius_note').replace('{km}', String(nearby.radiusKm));
+
+    if (nearby.kind === 'events') {
+      const isNear = nearby.radiusKm <= NEARBY_EVENT_RADII_KM[0];
       return {
-        id: m.id,
-        type: 'festival' as const,
-        name,
-        description: desc,
-        subtitle: `📍 ${formatDistance(distanceKm)} · ${formatEventDate(m.date, locale)}`,
-        imageUrl: m.posterUrl,
-        linkUrl: `/${locale}/fleamarkets/${m.id}`,
-        badgeText: locale === 'ko' ? '축제' : 'Festival',
-        badgeBg: PLACE_TYPE_COLORS.event.bg,
-        badgeColor: PLACE_TYPE_COLORS.event.fg,
+        title: t(isNear ? 'nearby.title_events_near' : 'nearby.title_events_far'),
+        note: isNear ? radiusNote : `${radiusNote} · ${t('nearby.far_hint').replace('{km}', String(nearby.radiusKm))}`,
+        places: nearby.items.map(({ item: m, distanceKm }) => ({
+          id: m.id,
+          name: m.name[locale] || m.name.ko || m.name.en || '',
+          description: m.description[locale] || m.description.ko || m.description.en || '',
+          subtitle: `📍 ${formatDistance(distanceKm)} · ${formatEventDate(m.date, locale)}`,
+          imageUrl: m.posterUrl,
+          linkUrl: `/${locale}/fleamarkets/${m.id}`,
+          badgeText: locale === 'ko' ? '축제' : 'Festival',
+          badgeBg: PLACE_TYPE_COLORS.event.bg,
+          badgeColor: PLACE_TYPE_COLORS.event.fg,
+        })),
       };
-    });
-  }, [workshop, allFleaMarkets, locale]);
+    }
+
+    return {
+      title: t('nearby.title_studios_for_studio'),
+      note: `${radiusNote} · ${t('nearby.far_hint_studios')}`,
+      places: nearby.items.map(({ item: w, distanceKm }) => ({
+        id: w.id,
+        name: w.name[locale] || w.name.ko || w.name.en || '',
+        description: w.description[locale] || w.description.ko || w.description.en || '',
+        subtitle: `📍 ${formatDistance(distanceKm)}`,
+        imageUrl: w.images && w.images.length > 0 ? w.images[0] : undefined,
+        linkUrl: `/${locale}/workshops/${w.slug || w.id}`,
+        badgeText: locale === 'ko' ? '공방' : 'Studio',
+        badgeBg: PLACE_TYPE_COLORS.workshop.bg,
+        badgeColor: PLACE_TYPE_COLORS.workshop.fg,
+      })),
+    };
+  }, [nearby, locale, t]);
 
   const handleNavigate = useCallback(() => {
     incrementWorkshopLinkClick(workshop.id, 'nav').catch(console.error);
@@ -369,42 +389,8 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
         </div>
       </div>
 
-      {/* 함께 둘러보기 좋은 곳 (Good places to explore together - Festivals prioritized first) */}
-      {nearbyPlaces.length > 0 && (
-        <div style={{ marginTop: 'var(--space-6)' }}>
-          <h3 className={styles.sectionTitle}>{t('workshop.similar') || '함께 둘러보기 좋은 곳'} <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--color-text-muted)' }}>{nearbyRadiusNote(locale)}</span></h3>
-          <div className={styles.nearbyGrid}>
-            {nearbyPlaces.map((place) => (
-              <Link
-                href={place.linkUrl}
-                key={place.id}
-                className={styles.nearbyCard}
-              >
-                <div className={styles.nearbyImageArea}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img 
-                    src={(place.imageUrl && place.imageUrl !== 'null' && place.imageUrl !== 'undefined') ? place.imageUrl : getFallbackImage(place.name + ' ' + place.description)} 
-                    alt={place.name} 
-                    className={styles.nearbyImage} 
-                    onError={(e) => { 
-                      e.currentTarget.onerror = null; 
-                      e.currentTarget.src = getFallbackImage('default'); 
-                    }}
-                  />
-                  <span className={styles.nearbyBadge} style={{ background: place.badgeBg, color: place.badgeColor }}>
-                    {place.badgeText}
-                  </span>
-                </div>
-                <div className={styles.nearbyContentArea}>
-                  <h4 className={styles.nearbyTitle}>{place.name}</h4>
-                  <div className={styles.nearbySubtitle}>{place.subtitle}</div>
-                  <p className={styles.nearbyDescription}>{place.description}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* Good places to explore together: events nearby, else farther events, else nearby studios, else hidden */}
+      {nearbySection && <NearbySection {...nearbySection} />}
     </div>
   );
 

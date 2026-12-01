@@ -254,5 +254,17 @@
     "ja": "日本語",
     "zh": "中文",
     "ko": "한국어"
+  },
+  "nearby": {
+    "title_events_near": "Good places to explore together",
+    "title_events_far": "Festivals a little further away",
+    "title_studios_for_studio": "Classes to try nearby",
+    "title_studios_for_event": "Studios near this event",
+    "title_studios_for_event_far": "Studios a little further away",
+    "radius_note": "Within {km} km",
+    "far_hint": "Nothing closer, so we widened the search to {km} km",
+    "far_hint_studios": "No events nearby, so here are studios",
+    "bookable": "Bookable",
+    "class_preparing": "Classes coming soon"
   }
 }

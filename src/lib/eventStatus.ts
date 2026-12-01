@@ -7,6 +7,9 @@ import type { FleaMarket, Locale } from '@/types';
 
 export type EventStatus = 'upcoming' | 'ongoing' | 'ended' | 'permanent';
 
+/** An event running at least this many days (and already started) is treated as permanent. */
+export const PERMANENT_MIN_DAYS = 300;
+
 const DAY_RE = /(\d{4})[-./](\d{1,2})[-./](\d{1,2})/g;
 
 /** Today as YYYY-MM-DD in Korea time (the service is Korea-focused, and servers run in UTC). */
@@ -30,6 +33,8 @@ export function getEventStatus(date?: string | null, today: string = todayKst())
   if (!range) return 'permanent';
   if (range.end < today) return 'ended';
   if (range.start > today) return 'upcoming';
+  // a year-round programme is effectively permanent even though it has dates
+  if (dayDiff(range.start, range.end) >= PERMANENT_MIN_DAYS) return 'permanent';
   return 'ongoing';
 }
 

@@ -254,5 +254,17 @@
     "ja": "日本語",
     "zh": "中文",
     "ko": "한국어"
+  },
+  "nearby": {
+    "title_events_near": "适合顺路一起逛的地方",
+    "title_events_far": "稍远一点的庆典",
+    "title_studios_for_studio": "附近可体验的课程",
+    "title_studios_for_event": "活动附近的工坊",
+    "title_studios_for_event_far": "稍远一点的工坊",
+    "radius_note": "{km}公里范围内",
+    "far_hint": "附近没有，已扩大到{km}公里",
+    "far_hint_studios": "附近没有活动，为您推荐工坊",
+    "bookable": "可预约",
+    "class_preparing": "课程筹备中"
   }
 }

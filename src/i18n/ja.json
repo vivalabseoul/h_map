@@ -254,5 +254,17 @@
     "ja": "日本語",
     "zh": "中文",
     "ko": "한국어"
+  },
+  "nearby": {
+    "title_events_near": "一緒に巡りたいスポット",
+    "title_events_far": "少し足を延ばせばお祭りも",
+    "title_studios_for_studio": "近くで体験できるクラス",
+    "title_studios_for_event": "イベント近くの工房",
+    "title_studios_for_event_far": "少し足を延ばせば工房も",
+    "radius_note": "半径{km}km以内",
+    "far_hint": "近くになかったため{km}kmまで広げています",
+    "far_hint_studios": "近くにイベントがないため工房をご案内します",
+    "bookable": "予約可能",
+    "class_preparing": "クラス準備中"
   }
 }
