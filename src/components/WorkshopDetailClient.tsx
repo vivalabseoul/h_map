@@ -16,6 +16,8 @@ import WorkshopClassesSection from './WorkshopClassesSection';
 import { useNearbyForStudio } from '@/hooks/useNearby';
 import NearbySection from './NearbySection';
 import { hasReviews } from '@/lib/rating';
+import { craftKeyOf, craftLabel, landingHeading, landingPathFor } from '@/lib/landing';
+import { regionNameFor } from '@/lib/seo';
 import ClaimWorkshop from './ClaimWorkshop';
 import AdSlot from './ads/AdSlot';
 import { useAds } from '@/hooks/useAds';
@@ -89,6 +91,14 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
       return false;
     });
   }, [courses, user, workshop.ownerId]);
+
+  // A link to the page of all studios of the same craft in the same region (helps visitors and search engines)
+  const landingLink = useMemo(() => {
+    const path = landingPathFor(workshop);
+    if (!path) return null;
+    const heading = landingHeading(regionNameFor(workshop.address, locale), craftLabel(craftKeyOf(workshop.category), locale), locale, path.split('/').pop());
+    return { path, text: `${heading} →` };
+  }, [workshop, locale]);
 
   const { content: nearby, bookableIds } = useNearbyForStudio(workshop);
   const nearbySection = useMemo(() => buildStudioPageNearby(nearby, bookableIds, locale, t), [nearby, bookableIds, locale, t]);
@@ -239,6 +249,12 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
           {catMeta?.emoji || '🏷️'} {catLabel}
         </span>
       </div>
+
+      {landingLink && (
+        <a href={`/${locale}${landingLink.path}`} style={{ display: 'inline-block', margin: '4px 0 12px', fontSize: '0.85rem', color: 'var(--color-accent)', fontWeight: 600 }}>
+          {landingLink.text}
+        </a>
+      )}
 
       {/* Instructor Profile */}
       {instructor && (

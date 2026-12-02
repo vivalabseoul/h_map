@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import { getWorkshops, getFleaMarkets } from '@/lib/database';
 import { isEventVisible } from '@/lib/eventStatus';
+import { landingCombos } from '@/lib/landing';
 
 function safeDate(val: any): string {
   if (!val) return new Date().toISOString();
@@ -91,26 +92,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   });
 
-  // 4. Programmatic SEO Routes (pSEO)
-  const pseoCityCrafts = [
-    { city: 'seoul', craft: 'pottery' },
-    { city: 'seoul', craft: 'leather' },
-    { city: 'seoul', craft: 'perfume' },
-    { city: 'seoul', craft: 'candle' },
-    { city: 'busan', craft: 'pottery' },
-    { city: 'busan', craft: 'leather' },
-    { city: 'jeju', craft: 'candle' },
-  ];
-
+  // 4. Region + craft landing pages: every pair that really has studios (built from the data, no hand-kept list)
   const pseoUrls: MetadataRoute.Sitemap = [];
 
-  pseoCityCrafts.forEach(({ city, craft }) => {
+  landingCombos(workshops).forEach(({ citySlug, craft, lastModified }) => {
     locales.forEach((loc) => {
       pseoUrls.push({
-        url: `${baseUrl}/${loc}/explore/${city}/${craft}`,
-        lastModified: new Date().toISOString(),
+        url: `${baseUrl}/${loc}/explore/${citySlug}/${craft}`,
+        lastModified: safeDate(lastModified),
         changeFrequency: 'weekly',
-        priority: 0.8,
+        priority: 0.7,
+        alternates: languageAlternates(`/explore/${citySlug}/${craft}`),
       });
     });
   });

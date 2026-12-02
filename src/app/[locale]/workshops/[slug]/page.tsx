@@ -1,6 +1,7 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { getWorkshopBySlug } from '@/lib/database';
+import { craftKeyOf, craftLabel, landingHeading, landingPathFor } from '@/lib/landing';
 import { permanentRedirect } from 'next/navigation';
 import { isHiddenWorkshop } from '@/lib/serverWorkshop';
 import HiddenWorkshopLoader from '@/components/HiddenWorkshopLoader';
@@ -86,12 +87,17 @@ export default async function WorkshopPage({ params }: Props) {
   const name = workshop.name[locale] || workshop.name.en || workshop.name.ko || 'Workshop';
   const city = regionNameFor(workshop.address, locale);
 
+  const landingPath = landingPathFor(workshop);
+
   // 1. LocalBusiness / EducationalOrganization Schema
   const localBusinessSchema = generateLocalBusinessSchema(workshop, locale);
 
   // 2. BreadcrumbList Schema
   const breadcrumbSchema = generateBreadcrumbSchema([
     { name: 'Home', url: `${SITE_URL}/${locale}` },
+    ...(landingPath
+      ? [{ name: landingHeading(city, craftLabel(craftKeyOf(workshop.category), locale), locale, landingPath?.split('/').pop()), url: `${SITE_URL}/${locale}${landingPath}` }]
+      : []),
     { name, url: `${SITE_URL}/${locale}/workshops/${canonicalSlug}` },
   ]);
 
