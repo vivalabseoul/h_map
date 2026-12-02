@@ -143,7 +143,7 @@ export default async function LandingPage({ params }: Props) {
   const chipStyle: React.CSSProperties = { display: 'inline-block', padding: '6px 12px', border: '1px solid var(--color-border)', borderRadius: '999px', fontSize: '0.85rem', color: 'var(--color-text-secondary)', textDecoration: 'none', background: 'var(--color-surface)' };
 
   return (
-    <SubPageLayout title={heading} subtitle={intro} categoryBadge={LANDING_BADGE[locale]} icon="about">
+    <SubPageLayout title={heading} subtitle={intro} categoryBadge={LANDING_BADGE[locale]} compact>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
       {studios.length > 0 && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }} />

@@ -10,6 +10,8 @@ interface SubPageLayoutProps {
   subtitle?: string;
   categoryBadge?: string;
   icon?: 'about' | 'terms' | 'privacy' | 'default';
+  /** Quieter heading for landing pages: no icon, a smaller title and a tighter card */
+  compact?: boolean;
   children: React.ReactNode;
 }
 
@@ -18,6 +20,7 @@ export default function SubPageLayout({
   subtitle,
   categoryBadge = 'Art flow map',
   icon = 'default',
+  compact = false,
   children,
 }: SubPageLayoutProps) {
   const router = useLocalizedRouter();
@@ -80,25 +83,27 @@ export default function SubPageLayout({
             background: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
             borderRadius: 'var(--radius-lg)',
-            padding: '32px 24px',
+            padding: compact ? '20px 20px' : '32px 24px',
             boxShadow: 'var(--shadow-sm)',
-            marginBottom: '24px',
+            marginBottom: compact ? '16px' : '24px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
-            <div
-              style={{
-                width: '44px',
-                height: '44px',
-                borderRadius: '12px',
-                backgroundColor: 'var(--color-bg-alt)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              {getIcon()}
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: compact ? '8px' : '12px' }}>
+            {!compact && (
+              <div
+                style={{
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '12px',
+                  backgroundColor: 'var(--color-bg-alt)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                {getIcon()}
+              </div>
+            )}
             <div>
               <span
                 style={{
@@ -113,11 +118,13 @@ export default function SubPageLayout({
               </span>
               <h1
                 style={{
-                  fontSize: '1.6rem',
+                  // landing pages: about 20px on a phone, 22px on a desktop; the other pages keep their size
+                  fontSize: compact ? 'clamp(1.15rem, 4.6vw, 1.4rem)' : '1.6rem',
                   fontWeight: 700,
                   color: 'var(--color-text-primary)',
                   margin: '2px 0 0 0',
-                  lineHeight: '1.3',
+                  lineHeight: compact ? '1.35' : '1.3',
+                  wordBreak: 'keep-all',
                 }}
               >
                 {title}
@@ -128,10 +135,10 @@ export default function SubPageLayout({
           {subtitle && (
             <p
               style={{
-                fontSize: '0.95rem',
+                fontSize: compact ? '0.88rem' : '0.95rem',
                 color: 'var(--color-text-secondary)',
-                margin: '8px 0 0 0',
-                lineHeight: '1.6',
+                margin: compact ? '4px 0 0 0' : '8px 0 0 0',
+                lineHeight: compact ? '1.55' : '1.6',
               }}
             >
               {subtitle}
@@ -145,7 +152,7 @@ export default function SubPageLayout({
             background: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
             borderRadius: 'var(--radius-lg)',
-            padding: '32px 24px',
+            padding: compact ? '20px 20px' : '32px 24px',
             boxShadow: 'var(--shadow-sm)',
             color: 'var(--color-text-secondary)',
             lineHeight: '1.8',
