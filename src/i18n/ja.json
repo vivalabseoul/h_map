@@ -14,7 +14,13 @@
   },
   "search": {
     "placeholder_short": "工房・イベントを探す",
-    "placeholder_long": "Art Flow Map - 工房・イベントを探す"
+    "placeholder_long": "Art Flow Map - 工房・イベントを探す",
+    "no_results_title": "検索結果がありません",
+    "no_results_hint": "「{q}」に合う工房やお祭りが見つかりませんでした。綴りの確認、短いキーワード、別の地域でお試しください。",
+    "no_results_hint_plain": "条件に合う工房やお祭りがありません。地域を変えるか、絞り込みを解除してください。",
+    "clear_search": "検索を消す",
+    "all_regions": "すべての地域を見る",
+    "list_empty": "条件に合う工房やお祭りがありません。"
   },
   "auth": {
     "login_title": "おかえりなさい",

@@ -72,3 +72,45 @@ describe('navigation texts', () => {
     }
   });
 });
+
+import { eventDescription, regionNameFor, workshopDescription } from '../seo';
+
+describe('region names for detail pages', () => {
+  it('reads the region from the address in the visitor language (not a hard-coded "Seoul")', () => {
+    expect(regionNameFor({ ko: '부산 해운대구 우동 1', en: '' }, 'ko')).toBe('부산');
+    expect(regionNameFor({ ko: '부산 해운대구 우동 1', en: '' }, 'en')).toBe('Busan');
+    expect(regionNameFor({ ko: '제주특별자치도 제주시 연동 1' }, 'ja')).toBe('済州');
+    expect(regionNameFor({ ko: '경기 의정부시 시민로 450' }, 'zh')).toBe('京畿道');
+  });
+
+  it('says "Korea" in the visitor language when the address does not tell', () => {
+    expect(regionNameFor({ ko: '' }, 'en')).toBe('Korea');
+    expect(regionNameFor(null, 'ko')).toBe('한국');
+    expect(regionNameFor(undefined, 'ja')).toBe('韓国');
+    expect(regionNameFor('somewhere', 'zh')).toBe('韩国');
+  });
+});
+
+describe('detail page descriptions', () => {
+  it('are written in the visitor language, with the name, the region and the intro', () => {
+    for (const locale of ['ko', 'en', 'ja', 'zh'] as const) {
+      const text = workshopDescription('Lunant', '서울', '손으로 만드는 캔들', locale);
+      expect(text).toContain('Lunant');
+      expect(text).toContain('서울');
+      expect(text).toContain('손으로 만드는 캔들');
+    }
+    expect(workshopDescription('Lunant', 'Seoul', '', 'en')).toMatch(/^See and book/);
+    expect(workshopDescription('Lunant', '서울', '', 'ko')).toContain('원데이클래스');
+  });
+
+  it('shorten a long intro', () => {
+    const text = workshopDescription('A', 'Seoul', 'x'.repeat(400), 'en');
+    expect(text.length).toBeLessThan(300);
+    expect(text.endsWith('...')).toBe(true);
+  });
+
+  it('mention the dates of an event', () => {
+    expect(eventDescription('Winter Market', 'Seoul', '26.12.20', '', 'en')).toContain('26.12.20');
+    expect(eventDescription('겨울 마켓', '서울', '상시 운영', '', 'ko')).toContain('상시 운영');
+  });
+});

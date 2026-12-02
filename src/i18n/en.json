@@ -14,7 +14,13 @@
   },
   "search": {
     "placeholder_short": "Find studios & festivals",
-    "placeholder_long": "Art Flow Map - Find studios & festivals"
+    "placeholder_long": "Art Flow Map - Find studios & festivals",
+    "no_results_title": "No results found",
+    "no_results_hint": "We could not find a studio or festival for \"{q}\". Check the spelling, try a shorter word or another region.",
+    "no_results_hint_plain": "No studio or festival matches right now. Try another region or clear the filters.",
+    "clear_search": "Clear search",
+    "all_regions": "Show all regions",
+    "list_empty": "No studio or festival matches."
   },
   "auth": {
     "login_title": "Welcome Back",

@@ -14,7 +14,13 @@
   },
   "search": {
     "placeholder_short": "공방·축제 찾기",
-    "placeholder_long": "Art Flow Map - 공방·축제 찾기"
+    "placeholder_long": "Art Flow Map - 공방·축제 찾기",
+    "no_results_title": "검색 결과가 없어요",
+    "no_results_hint": "\"{q}\"에 맞는 공방이나 축제를 찾지 못했어요. 철자를 확인하거나 더 짧은 검색어, 다른 지역으로 다시 찾아보세요.",
+    "no_results_hint_plain": "지금 조건에 맞는 공방이나 축제가 없어요. 지역을 바꾸거나 필터를 풀어 보세요.",
+    "clear_search": "검색어 지우기",
+    "all_regions": "전체 지역 보기",
+    "list_empty": "조건에 맞는 공방이나 축제가 없어요."
   },
   "auth": {
     "login_title": "다시 오신 것을 환영합니다",

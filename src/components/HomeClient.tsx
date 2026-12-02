@@ -13,6 +13,7 @@ import { getDistanceKm } from '@/lib/distance';
 import { isEventVisible } from '@/lib/eventStatus';
 
 import ListView from '@/components/ListView';
+import NoResultsNotice from '@/components/NoResultsNotice';
 import pageStyles from '@/app/[locale]/page.module.css';
 import { useAuth } from '@/context/AuthContext';
 
@@ -41,7 +42,8 @@ export default function HomeClient({ initialWorkshopId }: { initialWorkshopId?: 
   const [filterQuery, setFilterQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<PlaceTypeFilter>('all');
   const [selectedRegion, setSelectedRegion] = useState<Region>('korea');
-  const { searchQuery, viewMode, setViewMode, userLocation } = useFilter();
+  const { searchQuery, setSearchQuery, viewMode, setViewMode, userLocation } = useFilter();
+  const [loaded, setLoaded] = useState({ workshops: false, events: false });
   const [mapBounds, setMapBounds] = useState<{ north: number; south: number; east: number; west: number } | null>(null);
   const router = useLocalizedRouter();
 
@@ -78,8 +80,12 @@ export default function HomeClient({ initialWorkshopId }: { initialWorkshopId?: 
       }
 
       setWorkshops(fullData);
+      setLoaded((prev) => ({ ...prev, workshops: true }));
     });
-    getFleaMarkets().then(setFleaMarkets);
+    getFleaMarkets().then((list) => {
+      setFleaMarkets(list);
+      setLoaded((prev) => ({ ...prev, events: true }));
+    });
   }, [initialWorkshopId]);
 
   const { user } = useAuth();
@@ -165,6 +171,10 @@ export default function HomeClient({ initialWorkshopId }: { initialWorkshopId?: 
     return sortedGlobalFleaMarkets;
   }, [sortedGlobalFleaMarkets, mapBounds, searchQuery, filterQuery, isMobile, viewMode]);
 
+  // Nothing to show: tell the visitor instead of leaving an empty map (only once both lists have arrived)
+  const noResults = loaded.workshops && loaded.events && matchedWorkshops.length + matchedFleaMarkets.length === 0;
+  const activeQuery = (searchQuery.trim() || filterQuery.trim());
+
   const handleMarkerClick = useCallback((workshop: Workshop) => {
     incrementWorkshopLinkClick(workshop.id, 'map_pin').catch(console.error);
     router.push(`/workshops/${workshop.slug || workshop.id}`);
@@ -196,6 +206,18 @@ export default function HomeClient({ initialWorkshopId }: { initialWorkshopId?: 
       
       <div className={pageStyles.homeLayout}>
         <div className={pageStyles.mapWrapper}>
+          {noResults && (
+            <NoResultsNotice
+              query={activeQuery}
+              canClearSearch={Boolean(activeQuery)}
+              canShowAllRegions={selectedRegion !== 'all'}
+              onClearSearch={() => {
+                setFilterQuery('');
+                setSearchQuery('');
+              }}
+              onShowAllRegions={() => setSelectedRegion('all')}
+            />
+          )}
           <MapView
             workshops={globalWorkshops}
             fleaMarkets={globalFleaMarkets}

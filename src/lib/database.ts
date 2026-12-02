@@ -3,6 +3,7 @@
 // ==========================================
 import { cache } from 'react';
 import { supabase, isSupabaseConfigured } from './supabase';
+import { makeWorkshopSlug } from './slug';
 import type {
   Workshop,
   Course,
@@ -221,7 +222,10 @@ export async function createWorkshop(data: Omit<Workshop, 'id' | 'createdAt' | '
     saveLocalWorkshops(local);
     return newWorkshop.id;
   }
+  // The id is made here so the studio gets a readable, permanent address (slug) from the start
+  const newId = crypto.randomUUID();
   const insertData = {
+    id: newId, slug: makeWorkshopSlug(data.name, newId),
     owner_id: data.ownerId, owner_name: data.ownerName, name: data.name, category: data.category,
     description: data.description, address: data.address, lat: data.lat, lng: data.lng,
     images: data.images, tags: [...(data.tags || []), ...(data.languages?.map(l => `lang:${l}`) || [])], phone: data.phone, email: data.email, website: data.website,

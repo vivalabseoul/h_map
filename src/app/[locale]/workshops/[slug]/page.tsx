@@ -1,6 +1,7 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { getWorkshopBySlug } from '@/lib/database';
+import { permanentRedirect } from 'next/navigation';
 import { isHiddenWorkshop } from '@/lib/serverWorkshop';
 import HiddenWorkshopLoader from '@/components/HiddenWorkshopLoader';
 import type { Metadata } from 'next';
@@ -12,6 +13,8 @@ import {
   buildPageMetadata,
   generateLocalBusinessSchema,
   generateBreadcrumbSchema,
+  regionNameFor,
+  workshopDescription,
 } from '@/lib/seo';
 
 type Props = {
@@ -28,9 +31,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: 'Workshop Not Found' };
   }
 
-  const name = workshop.name[locale] || workshop.name.en || 'Workshop';
-  const city = workshop.region ? workshop.region.toUpperCase() : 'Seoul';
-  
+  const name = workshop.name[locale] || workshop.name.en || workshop.name.ko || 'Workshop';
+  const city = regionNameFor(workshop.address, locale);
+  // One studio, one address: the slug (or the id when there is no slug yet), whichever the visitor typed
+  const canonicalSlug = workshop.slug || workshop.id;
+
   const title = buildSeoTitle({
     name,
     city,
@@ -38,22 +43,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     locale,
   });
 
-  let rawDesc = workshop.description[locale] || workshop.description.en || '';
-  if (rawDesc.length > 150) {
-    rawDesc = rawDesc.substring(0, 147) + '...';
-  }
-
-  const description =
-    locale === 'ko'
-      ? `${name} - ${city} 최고의 공예 원데이 클래스. ${rawDesc}`
-      : `Discover ${name} in ${city}. Unique artisan craft workshops & classes. ${rawDesc}`;
+  const description = workshopDescription(
+    name,
+    city,
+    workshop.description[locale] || workshop.description.en || workshop.description.ko || '',
+    locale,
+  );
 
   const image = workshop.images?.[0] || `${SITE_URL}/og-image.png`;
 
   return buildPageMetadata({
     title,
     description,
-    pathname: `/workshops/${slug}`,
+    pathname: `/workshops/${canonicalSlug}`,
     image,
     locale,
     type: 'website',
@@ -77,8 +79,12 @@ export default async function WorkshopPage({ params }: Props) {
     notFound();
   }
 
-  const name = workshop.name[locale] || workshop.name.en || 'Workshop';
-  const city = workshop.region ? workshop.region.toUpperCase() : 'Seoul';
+  // Every studio has one address: a visit by id (or by an old slug) is sent to it permanently
+  const canonicalSlug = workshop.slug || workshop.id;
+  if (slug !== canonicalSlug) permanentRedirect(`/${locale}/workshops/${canonicalSlug}`);
+
+  const name = workshop.name[locale] || workshop.name.en || workshop.name.ko || 'Workshop';
+  const city = regionNameFor(workshop.address, locale);
 
   // 1. LocalBusiness / EducationalOrganization Schema
   const localBusinessSchema = generateLocalBusinessSchema(workshop, locale);
@@ -86,8 +92,7 @@ export default async function WorkshopPage({ params }: Props) {
   // 2. BreadcrumbList Schema
   const breadcrumbSchema = generateBreadcrumbSchema([
     { name: 'Home', url: `${SITE_URL}/${locale}` },
-    { name: `${city} Workshops`, url: `${SITE_URL}/${locale}/workshops` },
-    { name, url: `${SITE_URL}/${locale}/workshops/${slug}` },
+    { name, url: `${SITE_URL}/${locale}/workshops/${canonicalSlug}` },
   ]);
 
   return (

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { Locale, Workshop, FleaMarket } from '@/types';
+import { getKoreaRegion } from './koreaRegions';
 
 export const SITE_URL = 'https://www.artflowmap.com';
 
@@ -410,4 +411,46 @@ export function privatePageMetadata(key: PrivatePageKey, locale: Locale): Metada
     title: PRIVATE_PAGE_TITLE[key][locale],
     robots: { index: false, follow: false },
   };
+}
+
+// -------------------------------------------------------------
+// Detail pages: where it is, and a description in the visitor's language
+// -------------------------------------------------------------
+const KOREA: LocaleText = { ko: '한국', en: 'Korea', ja: '韓国', zh: '韩国' };
+
+/** "서울" / "Seoul" / "ソウル" / "首尔" from the address; "Korea" in that language when the address says nothing. */
+export function regionNameFor(address: Partial<Record<Locale, string>> | string | null | undefined, locale: Locale): string {
+  const region = getKoreaRegion(address);
+  return region ? region.label[locale] || region.label.ko : KOREA[locale];
+}
+
+const clip = (text: string, max = 150) => (text.length > max ? `${text.slice(0, max - 3)}...` : text);
+
+export function workshopDescription(name: string, region: string, intro: string, locale: Locale): string {
+  const about = clip(intro.trim());
+  switch (locale) {
+    case 'ko':
+      return `${region} 공방 ${name}의 원데이클래스를 확인하고 바로 예약하세요. 근처에서 열리는 축제 정보도 함께 안내해요. ${about}`.trim();
+    case 'ja':
+      return `${region}の工房「${name}」のワンデイクラスを確認して予約できます。近くのお祭り情報もご案内。${about}`.trim();
+    case 'zh':
+      return `查看并预约${region}工坊「${name}」的一日体验课，还能看到附近的庆典信息。${about}`.trim();
+    default:
+      return `See and book one-day classes at ${name} in ${region}, with festivals happening nearby. ${about}`.trim();
+  }
+}
+
+export function eventDescription(name: string, region: string, date: string, intro: string, locale: Locale): string {
+  const about = clip(intro.trim());
+  const when = date ? ` ${date}` : '';
+  switch (locale) {
+    case 'ko':
+      return `${region} ${name}${when} 일정, 장소, 입장 정보와 근처 공방 클래스를 한 번에 확인하세요. ${about}`.trim();
+    case 'ja':
+      return `${region}「${name}」${when}の日程・場所・入場情報と、近くの工房クラスをまとめて確認。${about}`.trim();
+    case 'zh':
+      return `一次查看${region}「${name}」${when}的日程、地点、入场信息以及附近的工坊课程。${about}`.trim();
+    default:
+      return `Dates, place and entry details for ${name} in ${region}${when}, plus workshop classes nearby. ${about}`.trim();
+  }
 }

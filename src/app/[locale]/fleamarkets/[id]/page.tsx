@@ -10,7 +10,10 @@ import {
   buildPageMetadata,
   generateEventSchema,
   generateBreadcrumbSchema,
+  regionNameFor,
+  eventDescription,
 } from '@/lib/seo';
+import { formatEventDate, isEventVisible } from '@/lib/eventStatus';
 
 type Props = {
   params: Promise<{ locale: Locale; id: string }>;
@@ -24,8 +27,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: 'Flea Market Not Found' };
   }
 
-  const name = market.name[locale] || market.name.en || 'Flea Market';
-  const city = (market as any).region ? (market as any).region.toUpperCase() : 'Seoul';
+  const name = market.name[locale] || market.name.en || market.name.ko || 'Flea Market';
+  const city = regionNameFor(market.address, locale);
 
   const title = buildSeoTitle({
     name,
@@ -34,19 +37,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     locale,
   });
 
-  let rawDesc = market.description[locale] || market.description.en || '';
-  if (rawDesc.length > 150) {
-    rawDesc = rawDesc.substring(0, 147) + '...';
-  }
-
-  const description =
-    locale === 'ko'
-      ? `${name} - ${city} 로컬 축제 및 플리마켓 완벽 동선 가이드. ${rawDesc}`
-      : `Explore ${name} in ${city}. Discover artisan markets, craft pop-ups, and local events. ${rawDesc}`;
+  const description = eventDescription(
+    name,
+    city,
+    formatEventDate(market.date, locale),
+    market.description[locale] || market.description.en || market.description.ko || '',
+    locale,
+  );
 
   const image = market.posterUrl || (market.images && market.images[0]) || `${SITE_URL}/og-image.png`;
 
-  return buildPageMetadata({
+  const metadata = buildPageMetadata({
     title,
     description,
     pathname: `/fleamarkets/${id}`,
@@ -61,6 +62,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       'Local Craft Market',
     ],
   });
+
+  // An event that is over (or switched off) should not keep showing up in search results
+  if (!isEventVisible(market)) metadata.robots = { index: false, follow: true };
+  return metadata;
 }
 
 export default async function FleaMarketPage({ params }: Props) {
@@ -71,8 +76,7 @@ export default async function FleaMarketPage({ params }: Props) {
     notFound();
   }
 
-  const name = market.name[locale] || market.name.en || 'Flea Market';
-  const city = (market as any).region ? (market as any).region.toUpperCase() : 'Seoul';
+  const name = market.name[locale] || market.name.en || market.name.ko || 'Flea Market';
 
   // 1. Event Schema
   const eventSchema = generateEventSchema(market, locale);
@@ -80,7 +84,6 @@ export default async function FleaMarketPage({ params }: Props) {
   // 2. BreadcrumbList Schema
   const breadcrumbSchema = generateBreadcrumbSchema([
     { name: 'Home', url: `${SITE_URL}/${locale}` },
-    { name: `${city} Festivals`, url: `${SITE_URL}/${locale}/fleamarkets` },
     { name, url: `${SITE_URL}/${locale}/fleamarkets/${id}` },
   ]);
 

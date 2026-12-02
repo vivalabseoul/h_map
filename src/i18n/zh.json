@@ -14,7 +14,13 @@
   },
   "search": {
     "placeholder_short": "寻找作坊・活动",
-    "placeholder_long": "Art Flow Map - 寻找作坊・活动"
+    "placeholder_long": "Art Flow Map - 寻找作坊・活动",
+    "no_results_title": "没有找到结果",
+    "no_results_hint": "没有找到与“{q}”匹配的工坊或庆典。请检查拼写，换个更短的关键词或其他地区再试。",
+    "no_results_hint_plain": "目前没有符合条件的工坊或庆典。请更换地区或清除筛选。",
+    "clear_search": "清除搜索",
+    "all_regions": "查看全部地区",
+    "list_empty": "没有符合条件的工坊或庆典。"
   },
   "auth": {
     "login_title": "欢迎回来",

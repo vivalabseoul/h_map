@@ -66,7 +66,7 @@ export default function ListView({
   viewMode,
   onViewModeChange,
 }: ListViewProps) {
-  const { locale } = useLanguage();
+  const { locale, t } = useLanguage();
 
   const groupedRegions = useMemo(() => {
     type ListItem =
@@ -274,7 +274,7 @@ export default function ListView({
 
       {groupedRegions.length === 0 && (
         <div style={{ textAlign: 'center', padding: '40px', color: '#888' }}>
-          No registered information in this region.
+          {t('search.list_empty')}
         </div>
       )}
     </div>
