@@ -16,6 +16,7 @@ import {
   generateBreadcrumbSchema,
   regionNameFor,
   workshopDescription,
+  privateWorkshopMetadata,
 } from '@/lib/seo';
 
 type Props = {
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!workshop) {
     // A hidden (private) workshop must not be indexed or described
-    if (await isHiddenWorkshop(slug)) return { title: 'Private Workshop', robots: { index: false, follow: false } };
+    if (await isHiddenWorkshop(slug)) return privateWorkshopMetadata(locale);
     return { title: 'Workshop Not Found' };
   }
 

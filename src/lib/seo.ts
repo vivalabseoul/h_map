@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import type { Locale, Workshop, FleaMarket } from '@/types';
 import { getKoreaRegion } from './koreaRegions';
+import { plainText } from './text';
 
 export const SITE_URL = 'https://www.artflowmap.com';
 
 export function buildSeoTitle({
-  name,
+  name: rawName,
   city = 'Seoul',
   type = 'workshop',
   locale = 'en',
@@ -15,6 +16,7 @@ export function buildSeoTitle({
   type?: 'workshop' | 'festival' | 'course';
   locale?: Locale;
 }): string {
+  const name = plainText(rawName);
   if (locale === 'ko') {
     const itemTypeLabel = type === 'festival' ? '축제' : '공방';
     return `${name} - ${city} 로컬 ${itemTypeLabel} 체험 & 축제 완벽 동선 | 아트플로우맵`;
@@ -140,8 +142,8 @@ export function buildPageMetadata({
 // -------------------------------------------------------------
 
 export function generateLocalBusinessSchema(workshop: Workshop, locale: Locale = 'en') {
-  const name = workshop.name[locale] || workshop.name.en || 'Craft Workshop';
-  const description = workshop.description[locale] || workshop.description.en || '';
+  const name = plainText(workshop.name[locale] || workshop.name.en || 'Craft Workshop');
+  const description = plainText(workshop.description[locale] || workshop.description.en || '');
   const address = workshop.address[locale] || workshop.address.en || 'Seoul, Korea';
   const slug = workshop.slug || workshop.id;
   const pageUrl = `${SITE_URL}/${locale}/workshops/${slug}`;
@@ -181,8 +183,8 @@ export function generateLocalBusinessSchema(workshop: Workshop, locale: Locale =
 }
 
 export function generateEventSchema(market: FleaMarket, locale: Locale = 'en') {
-  const name = market.name[locale] || market.name.en || 'Artisan Flea Market';
-  const description = market.description[locale] || market.description.en || '';
+  const name = plainText(market.name[locale] || market.name.en || 'Artisan Flea Market');
+  const description = plainText(market.description[locale] || market.description.en || '');
   const address = market.address[locale] || market.address.en || 'Seoul, Korea';
   const pageUrl = `${SITE_URL}/${locale}/fleamarkets/${market.id}`;
   const images = market.posterUrl ? [market.posterUrl] : (market.images && market.images.length > 0 ? market.images : [`${SITE_URL}/og-image.png`]);
@@ -426,8 +428,9 @@ export function regionNameFor(address: Partial<Record<Locale, string>> | string 
 
 const clip = (text: string, max = 150) => (text.length > max ? `${text.slice(0, max - 3)}...` : text);
 
-export function workshopDescription(name: string, region: string, intro: string, locale: Locale): string {
-  const about = clip(intro.trim());
+export function workshopDescription(rawName: string, region: string, rawIntro: string, locale: Locale): string {
+  const name = plainText(rawName);
+  const about = clip(plainText(rawIntro));
   switch (locale) {
     case 'ko':
       return `${region} 공방 ${name}의 원데이클래스를 확인하고 바로 예약하세요. 근처에서 열리는 축제 정보도 함께 안내해요. ${about}`.trim();
@@ -440,8 +443,9 @@ export function workshopDescription(name: string, region: string, intro: string,
   }
 }
 
-export function eventDescription(name: string, region: string, date: string, intro: string, locale: Locale): string {
-  const about = clip(intro.trim());
+export function eventDescription(rawName: string, region: string, date: string, rawIntro: string, locale: Locale): string {
+  const name = plainText(rawName);
+  const about = clip(plainText(rawIntro));
   const when = date ? ` ${date}` : '';
   switch (locale) {
     case 'ko':
@@ -453,4 +457,21 @@ export function eventDescription(name: string, region: string, date: string, int
     default:
       return `Dates, place and entry details for ${name} in ${region}${when}, plus workshop classes nearby. ${about}`.trim();
   }
+}
+
+const PRIVATE_STUDIO_TITLE: LocaleText = {
+  ko: '비공개 공방 | 아트플로우맵',
+  en: 'Private studio | ArtFlowMap',
+  ja: '非公開の工房 | ArtFlowMap',
+  zh: '未公开的工坊 | ArtFlowMap',
+};
+
+/** A studio that is not public: no description, not indexed. (To list it in search results, make the studio public.) */
+export function privateWorkshopMetadata(locale: Locale): Metadata {
+  return { title: PRIVATE_STUDIO_TITLE[locale] || PRIVATE_STUDIO_TITLE.en, robots: { index: false, follow: false } };
+}
+
+/** The one heading of the home page. It is hidden from the eye (the map is the page) but present for search engines and screen readers. */
+export function homeHeading(locale: Locale): string {
+  return HOME.title[locale];
 }
