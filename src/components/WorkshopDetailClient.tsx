@@ -15,6 +15,8 @@ import styles from './DetailLayout.module.css';
 import WorkshopClassesSection from './WorkshopClassesSection';
 import { useNearbyForStudio } from '@/hooks/useNearby';
 import NearbySection from './NearbySection';
+import { hasReviews } from '@/lib/rating';
+import ClaimWorkshop from './ClaimWorkshop';
 import AdSlot from './ads/AdSlot';
 import { useAds } from '@/hooks/useAds';
 import { placeNearbyAd } from '@/lib/ads';
@@ -214,13 +216,19 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
 
       {/* Rating & Category */}
       <div className={styles.ratingRow}>
-        <div className={styles.rating}>
-          <span className={styles.stars}>{renderStars(currentRating)}</span>
-          <span>{currentRating}</span>
-        </div>
-        <span className={styles.reviewCount}>
-          ({currentReviewCount} {t('workshop.reviews')})
-        </span>
+        {hasReviews(currentReviewCount) ? (
+          <>
+            <div className={styles.rating}>
+              <span className={styles.stars}>{renderStars(currentRating)}</span>
+              <span>{currentRating}</span>
+            </div>
+            <span className={styles.reviewCount}>
+              ({currentReviewCount} {t('workshop.reviews')})
+            </span>
+          </>
+        ) : (
+          <span className={styles.reviewCount}>{t('workshop.no_reviews_yet')}</span>
+        )}
         <span
           className={styles.categoryBadge}
           style={{
@@ -365,6 +373,9 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
 
           {/* Reviews */}
           <ReviewSection workshopId={workshop.id} onReviewAdded={handleReviewAdded} />
+
+          {/* Is this your studio? Asks the team to hand it over (not shown to the owner) */}
+          {user?.id !== workshop.ownerId && <ClaimWorkshop workshop={workshop} />}
         </div>
       </div>
 

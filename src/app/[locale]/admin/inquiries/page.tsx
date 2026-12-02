@@ -33,6 +33,7 @@ export default function AdminInquiriesPage() {
       creation: '강의개설',
       registration: '회원가입',
       studio: '공방관련',
+      claim: '공방 인수 신청',
       other: '기타'
     };
     return map[cat] || cat;

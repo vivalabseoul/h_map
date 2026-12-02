@@ -7,6 +7,7 @@ import type { Workshop } from '@/types';
 import { getDynamicCategories } from '@/lib/categoryUtils';
 import { useLanguage } from '@/context/LanguageContext';
 import { PLACE_TYPE_COLORS, placeLabel } from '@/lib/placeTypes';
+import { hasReviews } from '@/lib/rating';
 
 interface WorkshopMarkerProps {
   workshop: Workshop;
@@ -71,7 +72,7 @@ const WorkshopMarker = React.memo(function WorkshopMarker({ workshop, onClick }:
           <br />
           <strong>{workshop.name[locale]}</strong>
           <div style={{ color: '#000000', fontSize: '11px', marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-            <span>⭐ {workshop.rating} · {workshop.reviewCount} reviews</span>
+            {hasReviews(workshop.reviewCount) && <span>⭐ {workshop.rating} · {workshop.reviewCount} reviews</span>}
             <span style={{ textTransform: 'capitalize' }}>
               {categoryEmoji} {t(`filters.${workshop.category}`) !== `filters.${workshop.category}` ? t(`filters.${workshop.category}`) : workshop.category}
             </span>

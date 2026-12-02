@@ -96,7 +96,8 @@
     "full": "已满",
     "login_to_apply": "登录以报名",
     "tags": "标签",
-    "similar": "适合一起逛的地方"
+    "similar": "适合一起逛的地方",
+    "no_reviews_yet": "暂无评价"
   },
   "review": {
     "title": "评论",
@@ -305,5 +306,22 @@
     "label": "推荐",
     "disclosure": "由广告主提供的推荐内容。",
     "close": "关闭此推荐"
+  },
+  "claim": {
+    "prompt": "您是这家工坊的经营者吗？",
+    "button": "申请接管工坊",
+    "title": "申请接管工坊",
+    "desc": "如果您是这家工坊的经营者，请提交申请。确认后，您可以自行管理工坊信息和课程。",
+    "name": "姓名",
+    "email": "邮箱",
+    "phone": "联系电话（可选）",
+    "message": "有助于核实的内容（可选）",
+    "message_placeholder": "例如：我是店主。可附上营业执照号或 Instagram 账号。",
+    "submit": "提交申请",
+    "err_name": "请输入姓名。",
+    "err_email": "请输入有效的邮箱。",
+    "err_send": "提交失败，请稍后再试。",
+    "done_title": "申请已收到",
+    "done_desc": "核实后会通过邮箱与您联系。"
   }
 }

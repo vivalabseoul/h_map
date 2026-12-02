@@ -112,7 +112,7 @@ export default function InstructorWorkshopsPage() {
                       {w.name[locale] || w.name.ko || w.name.en || '이름 없음'}
                     </td>
                     <td><span className="badge badge-accent">{cat?.emoji} {t(`filters.${w.category}`)}</span></td>
-                    <td>⭐ {w.rating}</td>
+                    <td>{w.reviewCount > 0 ? `⭐ ${w.rating}` : '-'}</td>
                     <td>
                       <span className={`badge ${w.status === 'active' ? 'badge-success' : 'badge-warning'}`}>{w.status}</span>
                       {/* Only a private studio is marked; public ones need no extra label */}

@@ -7,6 +7,7 @@ import { REGIONS } from '@/types';
 import { useLanguage } from '@/context/LanguageContext';
 import { getDistanceKm, formatDistance } from '@/lib/distance';
 import { getKoreaRegion } from '@/lib/koreaRegions';
+import { ratingText } from '@/lib/rating';
 import { PLACE_TYPE_COLORS, placeLabel, eventKindLabel } from '@/lib/placeTypes';
 import type { Coordinates } from '@/lib/geolocation';
 import styles from './ListView.module.css';
@@ -208,7 +209,7 @@ export default function ListView({
                       <div className={styles.contentArea}>
                         <h3 className={styles.title}>{regionChip}{name}</h3>
                         <div className={styles.subtitle} style={{ color: PLACE_TYPE_COLORS.workshop.fg }}>
-                          ⭐ {workshop.rating} ({workshop.reviewCount})
+                          {ratingText(workshop.rating, workshop.reviewCount)}
                           {userLocation && (
                             <span style={{ marginLeft: 8, color: 'var(--color-accent)', fontWeight: 600 }}>
                               📍 {formatDistance(getDistanceKm(userLocation.lat, userLocation.lng, workshop.lat, workshop.lng))}

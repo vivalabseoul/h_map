@@ -28,6 +28,7 @@ export default function ContactPage() {
     creation: '강의개설 (Workshop Creation)',
     registration: '회원가입 (Registration)',
     studio: '공방관련 (Studio)',
+    claim: '공방 인수 (Studio claim)',
     other: '기타 (Other)',
   };
 

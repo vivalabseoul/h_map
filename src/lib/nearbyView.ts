@@ -7,6 +7,7 @@ import { NEARBY_EVENT_RADII_KM, NEARBY_STUDIO_RADII_KM, type NearbyContent, type
 import { formatDistance } from './distance';
 import { formatEventDate } from './eventStatus';
 import { PLACE_TYPE_COLORS } from './placeTypes';
+import { ratingText } from './rating';
 import type { NearbyPlace } from '@/components/NearbySection';
 
 export type Translate = (key: string) => string;
@@ -63,7 +64,7 @@ function studioPlace(
     lng: w.lng,
     name: text(w.name, locale),
     description: text(w.description, locale),
-    subtitle: withRating ? `📍 ${formatDistance(distanceKm)} · ⭐ ${w.rating} (${w.reviewCount})` : `📍 ${formatDistance(distanceKm)}`,
+    subtitle: withRating && ratingText(w.rating, w.reviewCount) ? `📍 ${formatDistance(distanceKm)} · ${ratingText(w.rating, w.reviewCount)}` : `📍 ${formatDistance(distanceKm)}`,
     courseNote: chip?.text,
     imageUrl: w.images && w.images.length > 0 ? w.images[0] : undefined,
     linkUrl: `/${locale}/workshops/${w.slug || w.id}`,
