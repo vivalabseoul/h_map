@@ -28,7 +28,6 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'ArtFlowMap — Discover Local Craft Workshops & Artisan Markets',
     description: 'Find the perfect handmade craft workshop and artisan festival for your trip. Explore pottery, leather crafting, perfume making and more on our interactive map.',
-    url: 'https://www.artflowmap.com',
     siteName: 'ArtFlowMap',
     images: [
       {
@@ -46,16 +45,6 @@ export const metadata: Metadata = {
     title: 'ArtFlowMap — Discover Local Craft Workshops & Artisan Markets',
     description: 'Find the perfect handmade craft workshop and artisan festival for your trip.',
     images: ['/og-image.png'],
-  },
-  alternates: {
-    canonical: 'https://www.artflowmap.com',
-    languages: {
-      'ko': 'https://www.artflowmap.com/ko',
-      'en': 'https://www.artflowmap.com/en',
-      'ja': 'https://www.artflowmap.com/ja',
-      'zh': 'https://www.artflowmap.com/zh',
-      'x-default': 'https://www.artflowmap.com/en',
-    },
   },
   robots: {
     index: true,

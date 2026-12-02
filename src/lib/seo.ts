@@ -71,7 +71,8 @@ export function buildPageMetadata({
   keywords?: string[];
 }): Metadata {
   const alternates = buildHreflangAlternates(pathname);
-  const currentUrl = `${SITE_URL}/${locale}${pathname.startsWith('/') ? pathname : `/${pathname}`}`;
+  const cleanPathname = pathname === '/' || pathname === '' ? '' : pathname.startsWith('/') ? pathname : `/${pathname}`;
+  const currentUrl = `${SITE_URL}/${locale}${cleanPathname}`;
 
   const ogLocaleMap: Record<Locale, string> = {
     ko: 'ko_KR',
@@ -242,5 +243,171 @@ export function generateBreadcrumbSchema(
       name: item.name,
       item: item.url,
     })),
+  };
+}
+
+// -------------------------------------------------------------
+// Pages without their own data: home and the static pages
+// -------------------------------------------------------------
+type LocaleText = Record<Locale, string>;
+
+const HOME: { title: LocaleText; description: LocaleText; keywords: Record<Locale, string[]> } = {
+  title: {
+    ko: '아트플로우맵 - 공방 원데이클래스 예약과 주변 축제 안내',
+    en: 'ArtFlowMap - Book Korean craft workshops and find festivals nearby',
+    ja: 'ArtFlowMap - 韓国の工房体験予約と周辺のお祭り案内',
+    zh: 'ArtFlowMap - 韩国手作工坊预约与周边庆典指南',
+  },
+  description: {
+    ko: '도자기, 가죽, 향수, 캔들 공방의 원데이클래스를 지도에서 찾아 예약하고, 근처에서 열리는 축제와 플리마켓까지 한 번에 둘러보세요.',
+    en: 'Find and book one-day classes at pottery, leather, perfume and candle studios on a map, and explore the festivals and flea markets happening nearby.',
+    ja: '陶芸・レザー・香水・キャンドル工房のワンデイクラスを地図で探して予約し、近くのお祭りやフリーマーケットも一緒に巡れます。',
+    zh: '在地图上查找并预约陶艺、皮革、香水、蜡烛工坊的一日体验课，并顺路逛逛附近的庆典与市集。',
+  },
+  keywords: {
+    ko: ['공방 원데이클래스', '한국 공방', '도자기 공방', '가죽 공방', '서울 공방', '지역 축제', '플리마켓'],
+    en: ['Korean craft workshop', 'one-day class Korea', 'Seoul workshop', 'Korean festival', 'flea market Korea'],
+    ja: ['韓国 工房 体験', 'ワンデイクラス 韓国', 'ソウル 工房', '韓国 お祭り'],
+    zh: ['韩国 手作工坊', '一日体验课 韩国', '首尔 工坊', '韩国 庆典'],
+  },
+};
+
+export function homeMetadata(locale: Locale): Metadata {
+  return buildPageMetadata({
+    title: HOME.title[locale],
+    description: HOME.description[locale],
+    pathname: '/',
+    locale,
+    keywords: HOME.keywords[locale],
+  });
+}
+
+export type StaticPageKey = 'about' | 'faq' | 'contact' | 'notices' | 'privacy' | 'terms' | 'sitemap';
+export type PrivatePageKey = 'login' | 'register' | 'find-account' | 'reset-password';
+
+const STATIC_PAGES: Record<StaticPageKey, { title: LocaleText; description: LocaleText }> = {
+  about: {
+    title: {
+      ko: '서비스 소개 | 아트플로우맵',
+      en: 'About ArtFlowMap | Craft workshops and local festivals on one map',
+      ja: 'サービス紹介 | ArtFlowMap',
+      zh: '服务介绍 | ArtFlowMap',
+    },
+    description: {
+      ko: '공방 원데이클래스 예약과 주변 축제 안내를 한 지도에서. 지역 소상공인과 지역 축제를 잇는 아트플로우맵을 소개합니다.',
+      en: 'Book craft workshops and discover nearby festivals on one map. Learn how ArtFlowMap connects local small businesses with local festivals.',
+      ja: '工房体験の予約と周辺のお祭り案内をひとつの地図で。地域の小規模事業者と地域のお祭りをつなぐ ArtFlowMap をご紹介します。',
+      zh: '在一张地图上预约工坊体验并发现周边庆典。了解 ArtFlowMap 如何连接本地小商家与地方庆典。',
+    },
+  },
+  faq: {
+    title: {
+      ko: '자주 묻는 질문 | 아트플로우맵',
+      en: 'FAQ | ArtFlowMap',
+      ja: 'よくある質問 | ArtFlowMap',
+      zh: '常见问题 | ArtFlowMap',
+    },
+    description: {
+      ko: '공방 클래스 예약, 취소, 회원가입, 공방 등록 방법 등 아트플로우맵 이용에 대한 자주 묻는 질문과 답변입니다.',
+      en: 'Answers to common questions about booking classes, cancelling, signing up and listing your studio on ArtFlowMap.',
+      ja: 'クラスの予約・キャンセル、会員登録、工房の登録方法など、ArtFlowMap のご利用に関するよくある質問です。',
+      zh: '关于预约与取消课程、注册账号、登记工坊等 ArtFlowMap 使用方法的常见问题解答。',
+    },
+  },
+  contact: {
+    title: {
+      ko: '문의하기 | 아트플로우맵',
+      en: 'Contact us | ArtFlowMap',
+      ja: 'お問い合わせ | ArtFlowMap',
+      zh: '联系我们 | ArtFlowMap',
+    },
+    description: {
+      ko: '서비스 이용, 공방 등록, 제휴·광고 문의는 아트플로우맵 문의하기에서 남겨 주세요.',
+      en: 'Questions about the service, listing a studio, partnerships or advertising? Get in touch with the ArtFlowMap team.',
+      ja: 'サービスのご利用、工房の登録、提携・広告に関するお問い合わせはこちらから。',
+      zh: '关于服务使用、工坊登记、合作与广告的咨询，请通过此页面联系 ArtFlowMap。',
+    },
+  },
+  notices: {
+    title: {
+      ko: '공지사항 | 아트플로우맵',
+      en: 'Announcements | ArtFlowMap',
+      ja: 'お知らせ | ArtFlowMap',
+      zh: '公告 | ArtFlowMap',
+    },
+    description: {
+      ko: '아트플로우맵의 새 소식, 서비스 점검, 업데이트 안내를 확인하세요.',
+      en: 'News, maintenance notices and updates from ArtFlowMap.',
+      ja: 'ArtFlowMap の最新情報、メンテナンス、アップデートのお知らせ。',
+      zh: 'ArtFlowMap 的最新消息、维护通知与更新公告。',
+    },
+  },
+  privacy: {
+    title: {
+      ko: '개인정보 처리방침 | 아트플로우맵',
+      en: 'Privacy Policy | ArtFlowMap',
+      ja: 'プライバシーポリシー | ArtFlowMap',
+      zh: '隐私政策 | ArtFlowMap',
+    },
+    description: {
+      ko: '아트플로우맵이 수집하는 개인정보 항목, 이용 목적, 보유 기간과 이용자의 권리를 안내합니다.',
+      en: 'What personal data ArtFlowMap collects, why, how long it is kept and your rights.',
+      ja: 'ArtFlowMap が収集する個人情報の項目、利用目的、保有期間、利用者の権利についてご案内します。',
+      zh: '说明 ArtFlowMap 收集的个人信息项目、使用目的、保存期限以及用户的权利。',
+    },
+  },
+  terms: {
+    title: {
+      ko: '이용약관 | 아트플로우맵',
+      en: 'Terms of Service | ArtFlowMap',
+      ja: '利用規約 | ArtFlowMap',
+      zh: '服务条款 | ArtFlowMap',
+    },
+    description: {
+      ko: '아트플로우맵 서비스 이용 조건, 회원의 권리와 의무, 예약과 취소에 관한 약관입니다.',
+      en: 'The terms for using ArtFlowMap: member rights and duties, bookings and cancellations.',
+      ja: 'ArtFlowMap のご利用条件、会員の権利と義務、予約とキャンセルに関する規約です。',
+      zh: 'ArtFlowMap 的使用条件、会员的权利与义务、预约与取消条款。',
+    },
+  },
+  sitemap: {
+    title: {
+      ko: '사이트맵 | 아트플로우맵',
+      en: 'Site map | ArtFlowMap',
+      ja: 'サイトマップ | ArtFlowMap',
+      zh: '网站地图 | ArtFlowMap',
+    },
+    description: {
+      ko: '아트플로우맵의 주요 페이지를 한눈에 찾아보세요.',
+      en: 'Find all the main pages of ArtFlowMap at a glance.',
+      ja: 'ArtFlowMap の主なページを一覧でご覧いただけます。',
+      zh: '一览 ArtFlowMap 的主要页面。',
+    },
+  },
+};
+
+const PRIVATE_PAGE_TITLE: Record<PrivatePageKey, LocaleText> = {
+  login: { ko: '로그인 | 아트플로우맵', en: 'Sign in | ArtFlowMap', ja: 'ログイン | ArtFlowMap', zh: '登录 | ArtFlowMap' },
+  register: { ko: '회원가입 | 아트플로우맵', en: 'Create account | ArtFlowMap', ja: '会員登録 | ArtFlowMap', zh: '注册 | ArtFlowMap' },
+  'find-account': { ko: '계정 찾기 | 아트플로우맵', en: 'Find account | ArtFlowMap', ja: 'アカウント検索 | ArtFlowMap', zh: '找回账号 | ArtFlowMap' },
+  'reset-password': { ko: '비밀번호 재설정 | 아트플로우맵', en: 'Reset password | ArtFlowMap', ja: 'パスワード再設定 | ArtFlowMap', zh: '重置密码 | ArtFlowMap' },
+};
+
+/** Indexable static page: its own title, description, self-canonical and the four-language hreflang set. */
+export function staticPageMetadata(key: StaticPageKey, locale: Locale): Metadata {
+  const page = STATIC_PAGES[key];
+  return buildPageMetadata({
+    title: page.title[locale],
+    description: page.description[locale],
+    pathname: `/${key}`,
+    locale,
+  });
+}
+
+/** Account pages: useful for people, useless in search results. */
+export function privatePageMetadata(key: PrivatePageKey, locale: Locale): Metadata {
+  return {
+    title: PRIVATE_PAGE_TITLE[key][locale],
+    robots: { index: false, follow: false },
   };
 }

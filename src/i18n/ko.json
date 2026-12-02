@@ -9,7 +9,8 @@
     "instructor": "강사",
     "login": "로그인",
     "logout": "로그아웃",
-    "register": "회원가입"
+    "register": "회원가입",
+    "market": "플리마켓"
   },
   "search": {
     "placeholder_short": "공방·축제 찾기",

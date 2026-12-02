@@ -9,7 +9,8 @@
     "instructor": "Instructor",
     "login": "Sign In",
     "logout": "Sign Out",
-    "register": "Create Account"
+    "register": "Create Account",
+    "market": "Flea Market"
   },
   "search": {
     "placeholder_short": "Find studios & festivals",

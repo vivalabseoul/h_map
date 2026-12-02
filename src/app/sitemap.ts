@@ -9,9 +9,22 @@ function safeDate(val: any): string {
   return d.toISOString();
 }
 
+const BASE_URL = 'https://www.artflowmap.com';
+const LOCALES = ['ko', 'en', 'ja', 'zh'] as const;
+
+/** The four language versions of a path, so each sitemap entry also tells search engines about its translations. */
+function languageAlternates(path: string): { languages: Record<string, string> } {
+  return {
+    languages: {
+      ...Object.fromEntries(LOCALES.map((loc) => [loc, `${BASE_URL}/${loc}${path}`])),
+      'x-default': `${BASE_URL}/en${path}`,
+    },
+  };
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'https://www.artflowmap.com';
-  const locales = ['ko', 'en', 'ja', 'zh'];
+  const baseUrl = BASE_URL;
+  const locales = LOCALES;
 
   // 1. Static Routes
   const staticRoutes = [
@@ -36,6 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         lastModified: new Date().toISOString(),
         changeFrequency,
         priority,
+        alternates: languageAlternates(route),
       });
     });
   });
@@ -54,6 +68,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         lastModified,
         changeFrequency: 'weekly',
         priority: 0.9,
+        alternates: languageAlternates(`/workshops/${slug}`),
       });
     });
   });
@@ -71,6 +86,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         lastModified,
         changeFrequency: 'weekly',
         priority: 0.85,
+        alternates: languageAlternates(`/fleamarkets/${m.id}`),
       });
     });
   });
