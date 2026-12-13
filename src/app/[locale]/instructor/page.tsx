@@ -111,6 +111,9 @@ export default function InstructorDashboard() {
         <h2 style={{ fontSize: '1.125rem', marginBottom: 'var(--space-4)', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Eye size={20} color="#0284c7" /> 내 스튜디오 클릭수 및 방문자수 (최근 7일)
         </h2>
+        <p style={{ margin: '0 0 var(--space-3)', fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
+          {t('instructor_notes.click_bias')}
+        </p>
         {myWorkshops.length > 0 ? (
           <div className="table-wrapper">
             <table className="table" style={{ fontSize: '0.85rem' }}>

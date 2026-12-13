@@ -386,6 +386,17 @@
     "err_save_failed": "The request could not be saved. Please try again later."
   },
   "admin_notes": {
-    "ranking_bias": "Click counts are affected by where a studio appears in the list. Data before {date} is biased by list position."
+    "ranking_bias": "Click counts are affected by where a studio appears in the list. Data before {date} is biased by list position.",
+    "ranking_summary": "Last {days} days: {clicks} clicks · {visitors} unique visitors (map and list clicks)",
+    "ranking_small_sample": "There is little data, so differences in rank mean little",
+    "ranking_unavailable": "The counting functions are not installed yet. Please run scripts/click_visitors.sql.",
+    "col_rank": "Rank",
+    "col_workshop": "Studio",
+    "col_visitors": "Unique visitors (30 days)",
+    "col_clicks": "Clicks (30 days)",
+    "col_requests": "Requests (30 days)"
+  },
+  "instructor_notes": {
+    "click_bias": "Click counts can be affected by where your studio appears in the list"
   }
 }

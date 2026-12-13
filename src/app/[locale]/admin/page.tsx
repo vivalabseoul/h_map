@@ -1,7 +1,8 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 import { Users, Store, BookOpen, Calendar, Activity, MousePointerClick, TrendingUp, ExternalLink, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
-import { getAllUsers, getWorkshops, getCourses, getInquiries, getClickTrends, getClicksByType, getTotalClicks, getDailyVisitorStats, getVisitorTrends } from '@/lib/database';
+import { getAllUsers, getWorkshops, getCourses, getInquiries, getClickTrends, getClicksByType, getTotalClicks, getDailyVisitorStats, getVisitorTrends, getPopularWorkshops, getPopularSummary, getWorkshopRequestRows } from '@/lib/database';
+import { RANKING_DAYS, buildRankingRows, countRequestsBySlug, isSmallSample, type PopularRow } from '@/lib/rankingStats';
 import type { Workshop } from '@/types';
 import type { ClickTrendItem, ClicksByTypeItem, VisitorTrendItem } from '@/lib/database';
 import Toast from '@/components/Toast';
@@ -17,6 +18,11 @@ export default function AdminDashboard() {
   const [pendingRegistrations, setPendingRegistrations] = useState(0);
   const [showToast, setShowToast] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  // Ranking of the last 30 days: unique visitors, clicks and class requests, side by side
+  const [popular, setPopular] = useState<PopularRow[]>([]);
+  const [popularSummary, setPopularSummary] = useState({ clicks: 0, uniqueVisitors: 0 });
+  const [popularUnavailable, setPopularUnavailable] = useState(false);
+  const [requestCounts, setRequestCounts] = useState<Record<string, number>>({});
 
   // Analytics state - now fetched from workshop_clicks
   const [totalClicks, setTotalClicks] = useState(0);
@@ -49,6 +55,18 @@ export default function AdminDashboard() {
       }
     }
 
+    async function loadRanking() {
+      const [list, summary, requests] = await Promise.all([
+        getPopularWorkshops(RANKING_DAYS),
+        getPopularSummary(RANKING_DAYS),
+        getWorkshopRequestRows(RANKING_DAYS),
+      ]);
+      setPopular(list.data);
+      setPopularSummary(summary.data);
+      setPopularUnavailable(list.unavailable || summary.unavailable);
+      setRequestCounts(countRequestsBySlug(requests));
+    }
+
     async function loadAnalytics() {
       const end = new Date();
       const start = new Date();
@@ -70,16 +88,13 @@ export default function AdminDashboard() {
 
     loadStats();
     loadAnalytics();
+    loadRanking();
   }, []);
 
-  const sortedWorkshops = React.useMemo(() => {
-    return allWorkshops
-      .map(w => ({ ...w, popularity: (w.mapPinClicks || 0) + (w.listClicks || 0) }))
-      .sort((a, b) => {
-        if (b.popularity !== a.popularity) return b.popularity - a.popularity;
-        return (b.totalClicks || 0) - (a.totalClicks || 0);
-      });
-  }, [allWorkshops]);
+  const sortedWorkshops = React.useMemo(
+    () => buildRankingRows(allWorkshops, popular, requestCounts),
+    [allWorkshops, popular, requestCounts],
+  );
 
   const totalPages = Math.ceil(sortedWorkshops.length / ITEMS_PER_PAGE) || 1;
   const paginatedWorkshops = React.useMemo(() => {
@@ -298,6 +313,23 @@ export default function AdminDashboard() {
           </div>
         </div>
 
+        {popularUnavailable ? (
+          <p style={{ margin: '0 0 var(--space-3)', fontSize: '0.85rem', color: 'var(--color-error, #c0392b)' }}>
+            {t('admin_notes.ranking_unavailable')}
+          </p>
+        ) : (
+          <p style={{ margin: '0 0 var(--space-2)', fontSize: '0.9rem', fontWeight: 600, color: 'var(--color-text-primary)' }}>
+            {t('admin_notes.ranking_summary')
+              .replace('{days}', String(RANKING_DAYS))
+              .replace('{clicks}', popularSummary.clicks.toLocaleString())
+              .replace('{visitors}', popularSummary.uniqueVisitors.toLocaleString())}
+          </p>
+        )}
+        {!popularUnavailable && isSmallSample(popularSummary.uniqueVisitors) && (
+          <p style={{ margin: '0 0 var(--space-2)', fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
+            {t('admin_notes.ranking_small_sample')}
+          </p>
+        )}
         <p style={{ margin: '0 0 var(--space-3)', fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
           {t('admin_notes.ranking_bias').replace('{date}', RANKING_ORDER_FIXED_ON)}
         </p>
@@ -306,10 +338,11 @@ export default function AdminDashboard() {
           <table className="table">
             <thead>
               <tr>
-                <th style={{ width: '60px', textAlign: 'center' }}>순위</th>
-                <th>공방명</th>
-                <th style={{ textAlign: 'center' }}>내부 클릭 (맵/리스트)</th>
-                <th style={{ textAlign: 'right' }}>외부 링크/기타</th>
+                <th style={{ width: '60px', textAlign: 'center' }}>{t('admin_notes.col_rank')}</th>
+                <th>{t('admin_notes.col_workshop')}</th>
+                <th style={{ textAlign: 'right' }}>{t('admin_notes.col_visitors')}</th>
+                <th style={{ textAlign: 'right' }}>{t('admin_notes.col_clicks')}</th>
+                <th style={{ textAlign: 'right' }}>{t('admin_notes.col_requests')}</th>
               </tr>
             </thead>
             <tbody>
@@ -324,32 +357,15 @@ export default function AdminDashboard() {
                       {w.name[locale] || w.name.ko || w.name.en}
                       <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', fontWeight: 'normal' }}>{w.region.replace('_', ' ')}</div>
                     </td>
-                    <td style={{ textAlign: 'center' }}>
-                      <div style={{ fontWeight: 600, color: 'var(--color-primary)' }}>
-                        {w.popularity.toLocaleString()} 회
-                      </div>
-                      <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px', display: 'flex', justifyContent: 'center', gap: '6px' }}>
-                        <span>맵 핀: {w.mapPinClicks || 0}</span>
-                        <span>리스트: {w.listClicks || 0}</span>
-                      </div>
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
-                        {(w.totalClicks || 0).toLocaleString()} 회
-                      </div>
-                      <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px', display: 'flex', justifyContent: 'flex-end', gap: '6px', flexWrap: 'wrap' }}>
-                        <span>길찾기:{w.navClicks || 0}</span>
-                        <span>인스타:{w.instagramClicks || 0}</span>
-                        <span>웹:{w.websiteClicks || 0}</span>
-                        <span>유튜브:{w.youtubeClicks || 0}</span>
-                      </div>
-                    </td>
+                    <td style={{ textAlign: 'right', fontWeight: 600, color: 'var(--color-primary)' }}>{w.uniqueVisitors.toLocaleString()}</td>
+                    <td style={{ textAlign: 'right', fontWeight: 600 }}>{w.clicks.toLocaleString()}</td>
+                    <td style={{ textAlign: 'right', fontWeight: 600 }}>{w.requests.toLocaleString()}</td>
                   </tr>
                 );
               })}
               {allWorkshops.length === 0 && (
                 <tr>
-                  <td colSpan={4} style={{ textAlign: 'center', padding: 'var(--space-4)' }}>데이터가 없습니다.</td>
+                  <td colSpan={5} style={{ textAlign: 'center', padding: 'var(--space-4)' }}>데이터가 없습니다.</td>
                 </tr>
               )}
             </tbody>

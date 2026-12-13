@@ -386,6 +386,17 @@
     "err_save_failed": "申请未能保存，请稍后重试。"
   },
   "admin_notes": {
-    "ranking_bias": "点击数会受到列表展示位置的影响。{date}之前的数据存在位置偏差。"
+    "ranking_bias": "点击数会受到列表展示位置的影响。{date}之前的数据存在位置偏差。",
+    "ranking_summary": "最近{days}天：点击{clicks}次 · 独立访客{visitors}人（地图与列表点击）",
+    "ranking_small_sample": "数据较少，排名差异意义不大",
+    "ranking_unavailable": "统计函数尚未安装，请运行 scripts/click_visitors.sql。",
+    "col_rank": "排名",
+    "col_workshop": "工作室",
+    "col_visitors": "独立访客（30天）",
+    "col_clicks": "点击（30天）",
+    "col_requests": "申请数（30天）"
+  },
+  "instructor_notes": {
+    "click_bias": "点击数可能受工作室在列表中位置的影响"
   }
 }

@@ -386,6 +386,17 @@
     "err_save_failed": "リクエストを保存できませんでした。しばらくしてからお試しください。"
   },
   "admin_notes": {
-    "ranking_bias": "クリック数は一覧での表示位置の影響を受けます。{date}より前のデータには位置による偏りがあります。"
+    "ranking_bias": "クリック数は一覧での表示位置の影響を受けます。{date}より前のデータには位置による偏りがあります。",
+    "ranking_summary": "直近{days}日間：クリック{clicks}件・ユニーク訪問者{visitors}人（地図・一覧のクリック基準）",
+    "ranking_small_sample": "データが少ないため、順位の差はあまり意味がありません",
+    "ranking_unavailable": "集計関数がまだインストールされていません。scripts/click_visitors.sql を実行してください。",
+    "col_rank": "順位",
+    "col_workshop": "工房",
+    "col_visitors": "ユニーク訪問者（30日）",
+    "col_clicks": "クリック（30日）",
+    "col_requests": "リクエスト数（30日）"
+  },
+  "instructor_notes": {
+    "click_bias": "クリック数は、一覧での表示位置の影響を受けることがあります"
   }
 }

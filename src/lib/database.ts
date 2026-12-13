@@ -4,6 +4,7 @@
 import { cache } from 'react';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { makeWorkshopSlug } from './slug';
+import { normalizeVisitorId } from './visitorId';
 import type {
   Workshop,
   Course,
@@ -336,7 +337,59 @@ export async function incrementWorkshopLinkClick(workshopId: string, linkType: s
     }
     return;
   }
-  await supabase.rpc('increment_workshop_click', { p_workshop_id: workshopId, p_link_type: linkType });
+  // The browser's anonymous id goes along so different visitors can be counted (null when missing or malformed)
+  let visitorId: string | null = null;
+  try {
+    visitorId = normalizeVisitorId(getOrCreateVisitorId());
+  } catch {
+    // storage unavailable: the click is counted without a visitor
+  }
+  const { error } = await supabase.rpc('increment_workshop_click', {
+    p_workshop_id: workshopId,
+    p_link_type: linkType,
+    p_visitor_id: visitorId,
+  });
+  // The database may not have the visitor-aware version yet (scripts/click_visitors.sql not run): count the click the old way
+  if (error && (error.code === 'PGRST202' || /could not find the function/i.test(error.message || ''))) {
+    await supabase.rpc('increment_workshop_click', { p_workshop_id: workshopId, p_link_type: linkType });
+  }
+}
+
+// ------------------------------------------------------------------
+// Admin ranking, last N days (scripts/click_visitors.sql). Admin only: other accounts get empty results.
+// ------------------------------------------------------------------
+export interface PopularResult<T> {
+  data: T;
+  /** true when the database functions are not installed (or the call failed) */
+  unavailable: boolean;
+}
+
+export async function getPopularWorkshops(days = 30): Promise<PopularResult<{ workshop_id: string; unique_visitors: number; clicks: number }[]>> {
+  if (!supabase || !isSupabaseConfigured) return { data: [], unavailable: true };
+  const { data, error } = await supabase.rpc('popular_workshops', { p_days: days });
+  if (error || !Array.isArray(data)) return { data: [], unavailable: true };
+  return { data, unavailable: false };
+}
+
+export async function getPopularSummary(days = 30): Promise<PopularResult<{ clicks: number; uniqueVisitors: number }>> {
+  if (!supabase || !isSupabaseConfigured) return { data: { clicks: 0, uniqueVisitors: 0 }, unavailable: true };
+  const { data, error } = await supabase.rpc('popular_summary', { p_days: days });
+  const row = Array.isArray(data) ? data[0] : null;
+  if (error || !row) return { data: { clicks: 0, uniqueVisitors: 0 }, unavailable: true };
+  return { data: { clicks: Number(row.clicks) || 0, uniqueVisitors: Number(row.unique_visitors) || 0 }, unavailable: false };
+}
+
+/** Class requests of the last N days (rows of inquiries with category workshop_request), for counting per studio */
+export async function getWorkshopRequestRows(days = 30): Promise<{ category: string; content: string }[]> {
+  if (!supabase || !isSupabaseConfigured) return [];
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const { data, error } = await supabase
+    .from('inquiries')
+    .select('category, content')
+    .eq('category', 'workshop_request')
+    .gte('created_at', since);
+  if (error || !data) return [];
+  return data as { category: string; content: string }[];
 }
 
 const VISITOR_ID_KEY = 'afm_visitor_id';

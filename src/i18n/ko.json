@@ -386,6 +386,17 @@
     "err_save_failed": "요청을 저장하지 못했어요. 잠시 후 다시 시도해 주세요."
   },
   "admin_notes": {
-    "ranking_bias": "클릭 수는 목록 노출 위치의 영향을 받습니다. {date} 이전 데이터는 위치 편향이 있습니다."
+    "ranking_bias": "클릭 수는 목록 노출 위치의 영향을 받습니다. {date} 이전 데이터는 위치 편향이 있습니다.",
+    "ranking_summary": "최근 {days}일 총 클릭 {clicks}건 · 고유 방문자 {visitors}명 (지도·목록 클릭 기준)",
+    "ranking_small_sample": "데이터가 적어 순위 차이는 의미가 작습니다",
+    "ranking_unavailable": "집계 함수가 아직 설치되지 않았어요. scripts/click_visitors.sql 을 실행해 주세요.",
+    "col_rank": "순위",
+    "col_workshop": "공방",
+    "col_visitors": "고유 방문자(30일)",
+    "col_clicks": "클릭(30일)",
+    "col_requests": "요청 수(30일)"
+  },
+  "instructor_notes": {
+    "click_bias": "클릭 수는 목록에 보이는 위치의 영향을 받을 수 있어요"
   }
 }
