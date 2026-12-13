@@ -1,6 +1,6 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
-import { getWorkshopBySlug } from '@/lib/database';
+import { getCoursesByWorkshop, getWorkshopBySlug } from '@/lib/database';
 import { craftKeyOf, craftLabel, landingHeading, landingPathFor } from '@/lib/landing';
 import { permanentRedirect } from 'next/navigation';
 import { isHiddenWorkshop } from '@/lib/serverWorkshop';
@@ -13,6 +13,7 @@ import {
   buildSeoTitle,
   buildPageMetadata,
   generateLocalBusinessSchema,
+  generateCourseSchemas,
   generateBreadcrumbSchema,
   regionNameFor,
   workshopDescription,
@@ -93,6 +94,9 @@ export default async function WorkshopPage({ params }: Props) {
   // 1. LocalBusiness / EducationalOrganization Schema
   const localBusinessSchema = generateLocalBusinessSchema(workshop, locale);
 
+  // 1b. One Course per public open class (with offers only when the class has a real price)
+  const courseSchemas = generateCourseSchemas(workshop, await getCoursesByWorkshop(workshop.id).catch(() => []), locale);
+
   // 2. BreadcrumbList Schema
   const breadcrumbSchema = generateBreadcrumbSchema([
     { name: 'Home', url: `${SITE_URL}/${locale}` },
@@ -108,6 +112,9 @@ export default async function WorkshopPage({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema) }}
       />
+      {courseSchemas.map((schema, i) => (
+        <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+      ))}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}

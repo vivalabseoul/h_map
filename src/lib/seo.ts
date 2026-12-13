@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import type { Locale, Workshop, FleaMarket } from '@/types';
+import type { Locale, Workshop, FleaMarket, Course } from '@/types';
 import { getKoreaRegion } from './koreaRegions';
 import { plainText } from './text';
 
@@ -141,35 +141,58 @@ export function buildPageMetadata({
 // Schema.org JSON-LD Generators
 // -------------------------------------------------------------
 
+const INSTAGRAM_RESERVED = new Set(['p', 'reel', 'reels', 'tv', 'explore', 'stories', 'accounts', 'direct']);
+
+/**
+ * "@lunant_studio", " lunant_studio ", "instagram.com/lunant_studio/?hl=ko", "https://www.instagram.com/lunant_studio/"
+ * -> "lunant_studio". Returns null when no real account name can be read (empty, a post or reel link, odd characters).
+ */
+export function normalizeInstagramHandle(value: string | null | undefined): string | null {
+  let v = (value || '').trim();
+  if (!v) return null;
+  const noScheme = v.replace(/^https?:\/\//i, '');
+  v = noScheme.replace(/^(www\.|m\.)?instagram\.com\//i, '');
+  // A link to some other site (or a bare "example.com/me") is not an Instagram account
+  if (v === noScheme && (/^https?:\/\//i.test((value || '').trim()) || /[^/]\/[^/]/.test(noScheme))) return null;
+  v = v.split(/[?#]/)[0].replace(/^@+/, '');
+  const first = v.split('/').filter(Boolean)[0] || '';
+  const handle = first.replace(/^@+/, '');
+  if (!/^[A-Za-z0-9._]{1,30}$/.test(handle) || INSTAGRAM_RESERVED.has(handle.toLowerCase())) return null;
+  return handle;
+}
+
+/** Only facts we hold go in: nothing is guessed (no price range, no default address, no stock image). */
 export function generateLocalBusinessSchema(workshop: Workshop, locale: Locale = 'en') {
   const name = plainText(workshop.name[locale] || workshop.name.en || 'Craft Workshop');
   const description = plainText(workshop.description[locale] || workshop.description.en || '');
-  const address = workshop.address[locale] || workshop.address.en || 'Seoul, Korea';
+  const address = plainText(workshop.address[locale] || workshop.address.en || workshop.address.ko || '');
   const slug = workshop.slug || workshop.id;
   const pageUrl = `${SITE_URL}/${locale}/workshops/${slug}`;
-  const images = workshop.images && workshop.images.length > 0 ? workshop.images : [`${SITE_URL}/og-image.png`];
+  const images = (workshop.images || []).filter(Boolean);
+  const instagram = normalizeInstagramHandle(workshop.snsLinks?.instagram);
 
-  const schema: any = {
+  const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': ['LocalBusiness', 'EducationalOrganization'],
     name,
-    description,
     url: pageUrl,
-    image: images,
-    telephone: workshop.phone || undefined,
-    email: workshop.email || undefined,
-    priceRange: '$$',
-    address: {
+  };
+  if (description) schema.description = description;
+  if (images.length > 0) schema.image = images;
+  if (workshop.phone) schema.telephone = workshop.phone;
+  if (workshop.email) schema.email = workshop.email;
+  if (address) {
+    schema.address = {
       '@type': 'PostalAddress',
       streetAddress: address,
-      addressCountry: 'KR',
-    },
-    geo: {
-      '@type': 'GeoCoordinates',
-      latitude: workshop.lat,
-      longitude: workshop.lng,
-    },
-  };
+      // the platform lists Korean studios; for any other region the country is simply left out
+      ...(workshop.region === 'korea' ? { addressCountry: 'KR' } : {}),
+    };
+  }
+  if (Number.isFinite(workshop.lat) && Number.isFinite(workshop.lng) && (workshop.lat !== 0 || workshop.lng !== 0)) {
+    schema.geo = { '@type': 'GeoCoordinates', latitude: workshop.lat, longitude: workshop.lng };
+  }
+  if (instagram) schema.sameAs = [`https://www.instagram.com/${instagram}`];
 
   if (workshop.rating && workshop.reviewCount && workshop.reviewCount > 0) {
     schema.aggregateRating = {
@@ -180,6 +203,45 @@ export function generateLocalBusinessSchema(workshop: Workshop, locale: Locale =
   }
 
   return schema;
+}
+
+/**
+ * One Course per public, open class of the studio. A class without a real price (priceKrw) gets no offers.
+ * A studio without public classes gives an empty list.
+ */
+export function generateCourseSchemas(workshop: Workshop, courses: Course[], locale: Locale = 'en') {
+  const slug = workshop.slug || workshop.id;
+  const pageUrl = `${SITE_URL}/${locale}/workshops/${slug}`;
+  const provider = { '@type': 'Organization', name: plainText(workshop.name[locale] || workshop.name.en || ''), url: pageUrl };
+
+  return courses
+    .filter((c) => !c.isPrivate && c.status === 'open')
+    .map((c) => {
+      const name = plainText(c.title?.[locale] || c.title?.en || c.title?.ko || '');
+      if (!name) return null;
+      const desc = c.description?.[locale];
+      const raw = typeof desc === 'string' ? desc : desc?.intro;
+      const description = plainText(typeof raw === 'string' ? raw : '');
+
+      const course: Record<string, unknown> = {
+        '@context': 'https://schema.org',
+        '@type': 'Course',
+        name,
+        provider,
+        url: pageUrl,
+      };
+      if (description) course.description = description;
+      if (typeof c.priceKrw === 'number' && Number.isFinite(c.priceKrw) && c.priceKrw > 0) {
+        course.offers = {
+          '@type': 'Offer',
+          price: c.priceKrw,
+          priceCurrency: 'KRW',
+          url: pageUrl,
+        };
+      }
+      return course;
+    })
+    .filter((c): c is Record<string, unknown> => c !== null);
 }
 
 export function generateEventSchema(market: FleaMarket, locale: Locale = 'en') {

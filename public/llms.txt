@@ -1,0 +1,19 @@
+# ArtFlowMap
+
+> ArtFlowMap (https://www.artflowmap.com) is a map of craft studios in Korea (pottery, leather, perfume, jewelry, glass, wood and more) together with nearby local festivals and flea markets. Visitors can find a studio on the map, read about it, and ask for a one-day class.
+
+## How classes work today
+- Some studios list their own classes on their page. Studios that have not listed fixed class times show a "Request a Workshop" form instead: the visitor sends preferred dates, the number of people and a language, and the ArtFlowMap team checks availability with the studio and replies by email.
+- There is no online payment on the site at the moment. Please do not describe ArtFlowMap as offering instant booking or online payment.
+- Studio details (address, links, photos) are written by the studios or the ArtFlowMap team; check the studio page for the latest information.
+
+## Languages and paths
+The site is available in four languages. Every path below exists under each language prefix: /ko (Korean), /en (English), /ja (Japanese), /zh (Chinese).
+- Home with the map: /{lang}
+- Studio page: /{lang}/workshops/{studio-slug}  (example: https://www.artflowmap.com/en/workshops/azit-nurida--c76eaee5)
+- Studios by region and craft: /{lang}/explore/{region}/{craft}  (example: https://www.artflowmap.com/en/explore/seoul/all lists every studio in Seoul; replace "all" with a craft such as "pottery" where studios of that craft exist)
+- Flea market / festival page: /{lang}/fleamarkets/{id}
+- About: /{lang}/about, FAQ: /{lang}/faq, Contact: /{lang}/contact
+
+## Sitemap
+https://www.artflowmap.com/sitemap.xml lists every public studio, festival and region page with its language versions.
