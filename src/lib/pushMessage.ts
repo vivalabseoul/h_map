@@ -5,6 +5,7 @@
 // ==========================================
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { safePushPath } from './pushPath';
+import { REQUEST_CATEGORY, parseRequestContent } from './workshopRequest';
 
 export { safePushPath };
 
@@ -35,6 +36,30 @@ export function parseWebhookBody(body: unknown): PushRecord | null {
     title: record.title,
     message: typeof record.message === 'string' ? record.message : '',
     link_url: typeof record.link_url === 'string' ? record.link_url : null,
+  };
+}
+
+/** What an operator's phone is told about a new class request (a Supabase webhook on a new inquiries row). */
+export interface InquiryPush {
+  title: string;
+  message: string;
+  link_url: string;
+}
+
+/** Reads the webhook body of a new inquiries row. Only class requests make a push; anything else gives null. */
+export function parseInquiryWebhook(body: unknown): InquiryPush | null {
+  if (!body || typeof body !== 'object') return null;
+  const payload = body as { type?: unknown; table?: unknown; record?: unknown };
+  if (payload.type !== 'INSERT' || payload.table !== 'inquiries') return null;
+  const record = payload.record as { category?: unknown; title?: unknown; content?: unknown } | null | undefined;
+  if (!record || record.category !== REQUEST_CATEGORY) return null;
+  if (typeof record.title !== 'string' || !record.title.trim()) return null;
+  const request = typeof record.content === 'string' ? parseRequestContent(record.content) : null;
+  const dates = request ? [request.preferredDate1, request.preferredDate2].filter(Boolean).join(', ') : '';
+  return {
+    title: record.title,
+    message: request ? `희망 ${dates} · ${request.language}` : '새 클래스 요청이 도착했어요',
+    link_url: '/admin/inquiries',
   };
 }
 

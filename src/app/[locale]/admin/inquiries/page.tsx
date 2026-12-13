@@ -34,6 +34,7 @@ export default function AdminInquiriesPage() {
       registration: '회원가입',
       studio: '공방관련',
       claim: '공방 인수 신청',
+      workshop_request: '클래스 요청',
       other: '기타'
     };
     return map[cat] || cat;

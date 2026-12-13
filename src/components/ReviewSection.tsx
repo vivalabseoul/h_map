@@ -16,6 +16,9 @@ export default function ReviewSection({ workshopId, onReviewAdded }: ReviewSecti
   const { locale, t } = useLanguage();
   const { user } = useAuth();
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewsLoaded, setReviewsLoaded] = useState(false);
+  // With no reviews yet the write form stays folded until the visitor asks for it
+  const [formOpen, setFormOpen] = useState(false);
   const [newRating, setNewRating] = useState(0);
   const [newText, setNewText] = useState('');
   const [hoveredStar, setHoveredStar] = useState(0);
@@ -27,7 +30,11 @@ export default function ReviewSection({ workshopId, onReviewAdded }: ReviewSecti
   const [editHoveredStar, setEditHoveredStar] = useState(0);
 
   useEffect(() => {
-    getReviews(workshopId).then(setReviews);
+    setReviewsLoaded(false);
+    getReviews(workshopId)
+      .then(setReviews)
+      .catch(() => setReviews([]))
+      .finally(() => setReviewsLoaded(true));
   }, [workshopId]);
 
   const handleSubmit = useCallback(async () => {
@@ -107,7 +114,7 @@ export default function ReviewSection({ workshopId, onReviewAdded }: ReviewSecti
       <h3 className={styles.sectionTitle}>{t('review.title')}</h3>
 
       {reviews.length === 0 ? (
-        <p className={styles.empty}>{t('review.no_reviews')}</p>
+        reviewsLoaded && <p className={styles.empty}>{t('workshop.no_reviews_yet')}</p>
       ) : (
         <div className={styles.reviewList}>
           {reviews.map((review) => (
@@ -176,7 +183,13 @@ export default function ReviewSection({ workshopId, onReviewAdded }: ReviewSecti
       )}
 
       {/* Write Review */}
-      {user ? (
+      {reviews.length === 0 && !formOpen ? (
+        reviewsLoaded && (
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setFormOpen(true)}>
+            {t('review_toggle.write')}
+          </button>
+        )
+      ) : user ? (
         <div className={styles.writeReview}>
           <div className={styles.writeReviewTitle}>{t('review.write_review')}</div>
           <div className={styles.starPicker}>

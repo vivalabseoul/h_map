@@ -11,7 +11,7 @@
 // ==========================================
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { parseWebhookBody, secretsMatch } from '@/lib/pushMessage';
+import { parseInquiryWebhook, parseWebhookBody, secretsMatch, type PushRecord } from '@/lib/pushMessage';
 import { readServiceAccount, sendPush } from '@/lib/fcm';
 import { rateLimit } from '@/lib/serverAuth';
 
@@ -36,29 +36,59 @@ export async function POST(request: Request) {
   const text = await request.text();
   if (text.length > MAX_BODY_CHARS) return NextResponse.json({ error: 'Too large' }, { status: 413 });
 
-  let record;
+  let body: unknown;
   try {
-    record = parseWebhookBody(JSON.parse(text));
+    body = JSON.parse(text);
   } catch {
-    record = null;
+    body = null;
   }
-  if (!record) return NextResponse.json({ error: 'Bad request' }, { status: 400 });
-
-  if (!rateLimit(`push:${record.user_id}`, 10, 60_000)) {
-    return NextResponse.json({ skipped: 'rate limited' });
+  const record = parseWebhookBody(body);
+  const inquiry = record ? null : parseInquiryWebhook(body);
+  if (!record && !inquiry) {
+    // a webhook for some other new row (for example an ordinary inquiry) is fine: nothing to send
+    const table = (body as { table?: unknown } | null)?.table;
+    if (table === 'inquiries') return NextResponse.json({ skipped: 'not a class request' });
+    return NextResponse.json({ error: 'Bad request' }, { status: 400 });
   }
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: rows, error } = await admin.from('device_tokens').select('token').eq('user_id', record.user_id);
-  if (error) return NextResponse.json({ error: 'Lookup failed' }, { status: 500 });
+
+  // Whose phones, and what they are told
+  let tokens: { token: string; payload: PushRecord }[] = [];
+  if (record) {
+    if (!rateLimit(`push:${record.user_id}`, 10, 60_000)) {
+      return NextResponse.json({ skipped: 'rate limited' });
+    }
+    const { data: rows, error } = await admin.from('device_tokens').select('token').eq('user_id', record.user_id);
+    if (error) return NextResponse.json({ error: 'Lookup failed' }, { status: 500 });
+    tokens = (rows || []).map((r) => ({ token: r.token as string, payload: record }));
+  } else if (inquiry) {
+    // A class request goes to the operators (super admins and managers). The public form can be spammed,
+    // so this is limited to 20 pushes a minute in all.
+    if (!rateLimit('push:inquiries', 20, 60_000)) return NextResponse.json({ skipped: 'rate limited' });
+    const { data: staff, error: staffError } = await admin
+      .from('users')
+      .select('id')
+      .in('role', ['super_admin', 'manager'])
+      .or('disabled.is.null,disabled.eq.false');
+    if (staffError) return NextResponse.json({ error: 'Lookup failed' }, { status: 500 });
+    const ids = (staff || []).map((u) => u.id as string);
+    if (ids.length === 0) return NextResponse.json({ sent: 0, removed: 0 });
+    const { data: rows, error } = await admin.from('device_tokens').select('token, user_id').in('user_id', ids);
+    if (error) return NextResponse.json({ error: 'Lookup failed' }, { status: 500 });
+    tokens = (rows || []).map((r) => ({
+      token: r.token as string,
+      payload: { user_id: r.user_id as string, title: inquiry.title, message: inquiry.message, link_url: inquiry.link_url },
+    }));
+  }
 
   let sent = 0;
   const dead: string[] = [];
-  for (const { token } of rows || []) {
+  for (const { token, payload } of tokens) {
     try {
-      const result = await sendPush(account, token as string, record);
+      const result = await sendPush(account, token, payload);
       if (result === 'sent') sent += 1;
-      else if (result === 'dead-token') dead.push(token as string);
+      else if (result === 'dead-token') dead.push(token);
     } catch (e) {
       console.error('push failed', e instanceof Error ? e.message : e);
     }

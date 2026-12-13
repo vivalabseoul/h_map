@@ -183,7 +183,7 @@ export interface Review {
 // ==========================================
 // Inquiry (Contact Us)
 // ==========================================
-export type InquiryCategory = 'booking' | 'creation' | 'registration' | 'studio' | 'claim' | 'other';
+export type InquiryCategory = 'booking' | 'creation' | 'registration' | 'studio' | 'claim' | 'workshop_request' | 'other';
 export type InquiryStatus = 'pending' | 'resolved';
 
 export interface Inquiry {

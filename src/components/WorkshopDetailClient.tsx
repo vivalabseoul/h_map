@@ -37,6 +37,7 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
   const router = useRouter();
   const { user, loading } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
+  const [coursesLoaded, setCoursesLoaded] = useState(false);
   const [instructor, setInstructor] = useState<AppUser | null>(null);
 
   const [currentRating, setCurrentRating] = useState(workshop.rating);
@@ -48,7 +49,11 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
       window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     }, 10);
     
-    getCoursesByWorkshop(workshop.id).then(setCourses);
+    setCoursesLoaded(false);
+    getCoursesByWorkshop(workshop.id)
+      .then(setCourses)
+      .catch(() => setCourses([]))
+      .finally(() => setCoursesLoaded(true));
     getUserProfile(workshop.ownerId).then(setInstructor);
     recordPageView(`/workshops/${workshop.slug || workshop.id}`, workshop.id);
     setCurrentRating(workshop.rating);
@@ -385,7 +390,13 @@ export default function WorkshopDetailClient({ workshop }: WorkshopDetailClientP
           </div>
 
           {/* Classes + booking (one section, above the reviews) */}
-          <WorkshopClassesSection courses={visibleCourses} workshopName={workshop.name} region={workshop.region} />
+          <WorkshopClassesSection
+            courses={visibleCourses}
+            workshopName={workshop.name}
+            region={workshop.region}
+            workshopSlug={workshop.slug || workshop.id}
+            loaded={coursesLoaded}
+          />
 
           {/* Reviews */}
           <ReviewSection workshopId={workshop.id} onReviewAdded={handleReviewAdded} />
