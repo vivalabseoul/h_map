@@ -1,7 +1,11 @@
 import HomeClient from '@/components/HomeClient';
+import HomeDirectory from '@/components/HomeDirectory';
 import type { Metadata } from 'next';
 import type { Locale } from '@/types';
 import { homeHeading, homeMetadata } from '@/lib/seo';
+
+// The studio list under the map is rebuilt at most once an hour
+export const revalidate = 3600;
 
 type Props = {
   params: Promise<{ locale: Locale }>;
@@ -17,7 +21,11 @@ export default async function Page({ params }: Props) {
   return (
     <>
       <h1 className="sr-only">{homeHeading(locale)}</h1>
-      <HomeClient />
+      {/* The map box keeps its own positioning context; the folded studio list sits under it and never covers it */}
+      <div style={{ flex: '1 1 0', minHeight: '60svh', position: 'relative', display: 'flex', flexDirection: 'column' }}>
+        <HomeClient />
+      </div>
+      <HomeDirectory locale={locale} />
     </>
   );
 }
