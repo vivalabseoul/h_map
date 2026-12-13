@@ -6,6 +6,7 @@ import type { Workshop } from '@/types';
 import type { ClickTrendItem, ClicksByTypeItem, VisitorTrendItem } from '@/lib/database';
 import Toast from '@/components/Toast';
 import { useLanguage } from '@/context/LanguageContext';
+import { RANKING_ORDER_FIXED_ON } from '@/lib/rankingNotice';
 const ITEMS_PER_PAGE = 10;
 
 export default function AdminDashboard() {
@@ -296,6 +297,10 @@ export default function AdminDashboard() {
             </button>
           </div>
         </div>
+
+        <p style={{ margin: '0 0 var(--space-3)', fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
+          {t('admin_notes.ranking_bias').replace('{date}', RANKING_ORDER_FIXED_ON)}
+        </p>
 
         <div className="table-wrapper">
           <table className="table">

@@ -384,5 +384,8 @@
     "err_studio_missing": "找不到该工作室。",
     "err_rate_limited": "请求过多，请几分钟后重试。",
     "err_save_failed": "申请未能保存，请稍后重试。"
+  },
+  "admin_notes": {
+    "ranking_bias": "点击数会受到列表展示位置的影响。{date}之前的数据存在位置偏差。"
   }
 }

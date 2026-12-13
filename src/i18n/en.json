@@ -384,5 +384,8 @@
     "err_studio_missing": "We could not find this studio.",
     "err_rate_limited": "Too many requests. Please try again in a few minutes.",
     "err_save_failed": "The request could not be saved. Please try again later."
+  },
+  "admin_notes": {
+    "ranking_bias": "Click counts are affected by where a studio appears in the list. Data before {date} is biased by list position."
   }
 }

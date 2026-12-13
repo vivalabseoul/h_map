@@ -11,6 +11,7 @@ import { useFilter } from '@/context/FilterContext';
 import { useLocalizedRouter } from '@/context/LanguageContext';
 import { getDistanceKm } from '@/lib/distance';
 import { isEventVisible } from '@/lib/eventStatus';
+import { shuffleBySeed } from '@/lib/shuffle';
 
 import ListView from '@/components/ListView';
 import NoResultsNotice from '@/components/NoResultsNotice';
@@ -36,7 +37,11 @@ const MapView = dynamic(() => import('@/components/map/MapView'), {
   ),
 });
 
-export default function HomeClient({ initialWorkshopId }: { initialWorkshopId?: string }) {
+/**
+ * orderSeed: chosen on the server (today's date in Korea). It rotates the default order of the studio list once a day;
+ * distance sorting (when the visitor shares a location) and everything else keep working on top of it.
+ */
+export default function HomeClient({ initialWorkshopId, orderSeed }: { initialWorkshopId?: string; orderSeed?: string }) {
   const [workshops, setWorkshops] = useState<Workshop[]>([]);
   const [fleaMarkets, setFleaMarkets] = useState<FleaMarket[]>([]);
   const [filterQuery, setFilterQuery] = useState('');
@@ -90,9 +95,15 @@ export default function HomeClient({ initialWorkshopId }: { initialWorkshopId?: 
 
   const { user } = useAuth();
   
+  // The default order: rotated once a day (same for every visitor that day) so that no studio stays on top for good
+  const rotatedWorkshops = useMemo(
+    () => (orderSeed ? shuffleBySeed(workshops, orderSeed) : workshops),
+    [workshops, orderSeed],
+  );
+
   // Everything that matches region and search; the type tab is applied afterwards so each tab can show its own count
   const matchedWorkshops = useMemo(() => {
-    return workshops.filter((w) => {
+    return rotatedWorkshops.filter((w) => {
       // Role-based visibility
       if (w.isPrivate) {
         if (!user) return false;
@@ -107,7 +118,7 @@ export default function HomeClient({ initialWorkshopId }: { initialWorkshopId?: 
       if (!matchesWorkshopQuery(w, searchQuery)) return false;
       return true;
     });
-  }, [workshops, filterQuery, selectedRegion, searchQuery, user]);
+  }, [rotatedWorkshops, filterQuery, selectedRegion, searchQuery, user]);
 
   const globalWorkshops = useMemo(
     () => (typeFilter === 'event' ? [] : matchedWorkshops),
