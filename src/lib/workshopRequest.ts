@@ -25,6 +25,8 @@ export const MESSAGE_MAX = 1000;
 export const EMAIL_MAX = 254;
 /** Furthest day ahead a class can be requested (a typo like 2206-01-01 is not a plan) */
 export const MAX_DAYS_AHEAD = 365;
+/** We promise an answer within 1-2 days, so the earliest day to ask for is today + 2 (Korean date) */
+export const MIN_DAYS_AHEAD = 2;
 
 export interface WorkshopRequest {
   studioSlug: string;
@@ -72,11 +74,17 @@ export function todayInKorea(now: Date = new Date()): string {
   return new Date(now.getTime() + 9 * 3600_000).toISOString().slice(0, 10);
 }
 
+/** The earliest date a class can be requested for: today + 2 days, as YYYY-MM-DD. */
+export function earliestRequestDate(today: string = todayInKorea()): string {
+  const [y, m, d] = today.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + MIN_DAYS_AHEAD)).toISOString().slice(0, 10);
+}
+
 function checkDate(value: string, today: string, required: boolean): RequestErrorCode | null {
   if (!value) return required ? 'date_required' : null;
   if (!isRealDate(value)) return 'date_invalid';
   const diffDays = (toUtc(value) - toUtc(today)) / 86_400_000;
-  if (diffDays <= 0) return 'date_past'; // after today
+  if (diffDays < MIN_DAYS_AHEAD) return 'date_past'; // earlier than today + 2
   if (diffDays > MAX_DAYS_AHEAD) return 'date_far';
   return null;
 }

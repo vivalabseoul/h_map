@@ -332,7 +332,7 @@
     "note2": "我们帮您与工作室进行韩语沟通"
   },
   "review_toggle": {
-    "write": "写评价"
+    "write": "写评论"
   },
   "contact_form": {
     "title": "联系我们",
@@ -375,7 +375,7 @@
     "err_name_required": "请输入姓名。",
     "err_date_required": "请选择日期。",
     "err_date_invalid": "日期无效。",
-    "err_date_past": "请选择今天之后的日期。",
+    "err_date_past": "请选择今天起两天以后的日期。",
     "err_date_far": "请选择一年以内的日期。",
     "err_party_invalid": "人数请填写1到20之间。",
     "err_language_invalid": "请选择语言。",

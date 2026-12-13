@@ -375,7 +375,7 @@
     "err_name_required": "お名前を入力してください。",
     "err_date_required": "日にちを選択してください。",
     "err_date_invalid": "正しくない日付です。",
-    "err_date_past": "明日以降の日付を選択してください。",
+    "err_date_past": "今日から2日以降の日付を選択してください。",
     "err_date_far": "1年以内の日付を選択してください。",
     "err_party_invalid": "人数は1〜20名で入力してください。",
     "err_language_invalid": "言語を選択してください。",

@@ -3,6 +3,7 @@ import {
   MESSAGE_MAX,
   REQUEST_MARKER,
   buildRequestContent,
+  earliestRequestDate,
   isRealDate,
   isRequestContent,
   parseRequestContent,
@@ -52,7 +53,9 @@ describe('validateWorkshopRequest', () => {
     expect(validateWorkshopRequest({ ...valid, preferredDate1: '' }, TODAY).errors.date1).toBe('date_required');
     expect(validateWorkshopRequest({ ...valid, preferredDate1: TODAY }, TODAY).errors.date1).toBe('date_past');
     expect(validateWorkshopRequest({ ...valid, preferredDate1: '2026-12-01' }, TODAY).errors.date1).toBe('date_past');
-    expect(validateWorkshopRequest({ ...valid, preferredDate1: '2026-12-14' }, TODAY).ok).toBe(true);
+    // today + 1 is too soon, today + 2 is the first day that works
+    expect(validateWorkshopRequest({ ...valid, preferredDate1: '2026-12-14' }, TODAY).errors.date1).toBe('date_past');
+    expect(validateWorkshopRequest({ ...valid, preferredDate1: '2026-12-15' }, TODAY).ok).toBe(true);
     expect(validateWorkshopRequest({ ...valid, preferredDate1: '2026-02-30' }, TODAY).errors.date1).toBe('date_invalid');
     expect(validateWorkshopRequest({ ...valid, preferredDate1: '12/20/2026' }, TODAY).errors.date1).toBe('date_invalid');
     expect(validateWorkshopRequest({ ...valid, preferredDate1: '2099-01-01' }, TODAY).errors.date1).toBe('date_far');
@@ -82,6 +85,12 @@ describe('validateWorkshopRequest', () => {
 });
 
 describe('dates', () => {
+  it('names the earliest day to ask for: today + 2, across month and year ends', () => {
+    expect(earliestRequestDate('2026-12-13')).toBe('2026-12-15');
+    expect(earliestRequestDate('2026-12-31')).toBe('2027-01-02');
+    expect(earliestRequestDate('2027-02-27')).toBe('2027-03-01');
+  });
+
   it('knows real calendar days', () => {
     expect(isRealDate('2028-02-29')).toBe(true);
     expect(isRealDate('2027-02-29')).toBe(false);

@@ -11,7 +11,7 @@ import {
   PARTY_MAX,
   PARTY_MIN,
   REQUEST_LANGUAGES,
-  todayInKorea,
+  earliestRequestDate,
   validateWorkshopRequest,
   type RequestErrorCode,
 } from '@/lib/workshopRequest';
@@ -25,12 +25,6 @@ const DEFAULT_LANGUAGE: Record<Locale, (typeof REQUEST_LANGUAGES)[number]> = {
   zh: '中文',
   ko: '한국어',
 };
-
-/** The day after today in Korea (YYYY-MM-DD): the earliest date a class can be requested for */
-function tomorrow(): string {
-  const [y, m, d] = todayInKorea().split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
-}
 
 const fieldError = (text: string | undefined) =>
   text ? <div style={{ color: 'var(--color-error, #c0392b)', fontSize: '0.82rem', marginTop: '4px' }}>{text}</div> : null;
@@ -89,7 +83,7 @@ function ContactForm() {
     if (user?.displayName) setName(user.displayName);
   }, [user?.email, user?.displayName]);
 
-  const minDate = useMemo(() => tomorrow(), []);
+  const minDate = useMemo(() => earliestRequestDate(), []);
   const err = (field: string) => (errors[field] ? t(`contact_form.err_${errors[field]}`) : undefined);
 
   const handleGeneralSubmit = async (e: React.FormEvent) => {

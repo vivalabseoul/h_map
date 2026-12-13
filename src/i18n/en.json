@@ -375,7 +375,7 @@
     "err_name_required": "Please enter your name.",
     "err_date_required": "Please choose a date.",
     "err_date_invalid": "This date is not valid.",
-    "err_date_past": "Please choose a date after today.",
+    "err_date_past": "Please choose a date at least 2 days after today.",
     "err_date_far": "Please choose a date within the next year.",
     "err_party_invalid": "Please enter a number of people from 1 to 20.",
     "err_language_invalid": "Please choose a language.",

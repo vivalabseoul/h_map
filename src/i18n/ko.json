@@ -375,7 +375,7 @@
     "err_name_required": "이름을 입력해 주세요.",
     "err_date_required": "날짜를 선택해 주세요.",
     "err_date_invalid": "올바르지 않은 날짜예요.",
-    "err_date_past": "오늘 이후 날짜를 선택해 주세요.",
+    "err_date_past": "오늘로부터 2일 이후 날짜를 선택해 주세요.",
     "err_date_far": "1년 이내의 날짜를 선택해 주세요.",
     "err_party_invalid": "인원은 1명에서 20명 사이로 입력해 주세요.",
     "err_language_invalid": "사용 언어를 선택해 주세요.",
