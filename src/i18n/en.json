@@ -337,6 +337,7 @@
   "contact_form": {
     "title": "Contact Us",
     "intro": "Have a question? Fill in the form and our team will get back to you. You can see replies by email or in My inquiries.",
+    "intro_guest": "Have a question? Fill in the form and our team will get back to you. We reply by email.",
     "name": "Name",
     "name_ph": "Your name",
     "email": "Email",

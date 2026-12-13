@@ -293,7 +293,7 @@ function ContactForm() {
   return (
     <div className="card" style={{ maxWidth: '600px', margin: '0 auto' }}>
       <h1 style={{ marginBottom: 'var(--space-2)' }}>{t('contact_form.title')}</h1>
-      <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-6)' }}>{t('contact_form.intro')}</p>
+      <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-6)' }}>{user ? t('contact_form.intro') : t('contact_form.intro_guest')}</p>
 
       <form onSubmit={handleGeneralSubmit}>
         <div className="form-group" style={group()}>

@@ -1,7 +1,8 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Mail, Search } from 'lucide-react';
 import { getInquiries, updateInquiryReply } from '@/lib/database';
+import { buildReplyMailto } from '@/lib/inquiryReply';
 import type { Inquiry } from '@/types';
 
 export default function AdminInquiriesPage() {
@@ -58,6 +59,10 @@ export default function AdminInquiriesPage() {
           <p>{filteredInquiries.length} inquiries found</p>
         </div>
       </div>
+
+      <p style={{ margin: '0 0 var(--space-4)', padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--color-bg-alt)', color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
+        답변은 고객에게 자동 발송되지 않음. 이메일로 답장 후 &apos;처리완료&apos;로 바꿀 것.
+      </p>
 
       <div style={{ display: 'flex', gap: 'var(--space-3)', marginBottom: 'var(--space-6)', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative', flex: 1, minWidth: '200px' }}>
@@ -119,6 +124,18 @@ export default function AdminInquiriesPage() {
                           </p>
                         </div>
                         <hr className="divider" />
+                        {(() => {
+                          const mailto = buildReplyMailto({ email: inq.userEmail, title: inq.title, category: inq.category, content: inq.content, userName: inq.userName });
+                          return mailto ? (
+                            <a href={mailto} className="btn btn-secondary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: 'var(--space-3)' }}>
+                              <Mail size={14} /> 이메일로 답장
+                            </a>
+                          ) : (
+                            <button className="btn btn-secondary btn-sm" disabled title="고객 이메일이 없거나 형식이 올바르지 않아요" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: 'var(--space-3)' }}>
+                              <Mail size={14} /> 이메일로 답장
+                            </button>
+                          );
+                        })()}
                         <div>
                           <strong>답변 작성:</strong>
                           {inq.status === 'resolved' ? (
