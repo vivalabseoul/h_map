@@ -787,19 +787,22 @@ export async function getInquiries(): Promise<Inquiry[]> {
   return (data || []).map(mapInquiry);
 }
 
-export async function createInquiry(data: Omit<Inquiry, 'id' | 'createdAt' | 'status' | 'reply'>): Promise<string> {
+/**
+ * Saves an inquiry (contact form, studio claim, registration request). Anyone may send one, signed in or not.
+ * The row is deliberately NOT read back: a visitor who is not signed in has no right to read inquiries, and asking
+ * for the new row (.select()) makes the database refuse the whole insert.
+ */
+export async function createInquiry(data: Omit<Inquiry, 'id' | 'createdAt' | 'status' | 'reply'>): Promise<void> {
   if (!supabase || !isSupabaseConfigured) {
-    const newInq = { ...data, id: `inq_${Date.now()}`, status: 'pending', createdAt: new Date().toISOString() } as Inquiry;
-    demoInquiries.unshift(newInq);
-    return newInq.id;
+    demoInquiries.unshift({ ...data, id: `inq_${Date.now()}`, status: 'pending', createdAt: new Date().toISOString() } as Inquiry);
+    return;
   }
   const dbUserId = data.userId === 'guest' ? null : data.userId;
-  const { data: res, error } = await supabase.from('inquiries').insert({
+  const { error } = await supabase.from('inquiries').insert({
     user_id: dbUserId, user_name: data.userName, user_email: data.userEmail,
     title: data.title, category: data.category, content: data.content, status: 'pending'
-  }).select('id').single();
+  });
   if (error) throw error;
-  return res.id;
 }
 
 export async function updateInquiryReply(id: string, reply: string): Promise<void> {

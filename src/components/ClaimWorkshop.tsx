@@ -2,6 +2,7 @@
 import React, { useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import Link from '@/components/LocalizedLink';
 import type { Workshop } from '@/types';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
@@ -31,7 +32,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function ClaimModal({ workshop, onClose }: { workshop: Workshop; onClose: () => void }) {
   const { t, locale } = useLanguage();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const [name, setName] = useState(user?.displayName || '');
   const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState('');
@@ -82,7 +83,24 @@ function ClaimModal({ workshop, onClose }: { workshop: Workshop; onClose: () => 
         <button type="button" onClick={onClose} aria-label={t('common.close')} style={{ position: 'absolute', top: 12, right: 12, background: 'none', border: 'none', cursor: 'pointer' }}>
           <X size={20} />
         </button>
-        {done ? (
+        {!user && !loading ? (
+          // Not signed in: taking over a studio needs a verified creator account, so explain the way there
+          <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
+            <h3 style={{ margin: 0, paddingRight: 28 }}>{t('claim.guest_title')}</h3>
+            <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
+              <strong>{studioName}</strong><br />{t('claim.guest_desc')}
+            </p>
+            <ol style={{ margin: 0, paddingLeft: 20, fontSize: '0.88rem', lineHeight: 1.7 }}>
+              <li>{t('claim.guest_step1').replace('{role}', t('auth.role_creator'))}</li>
+              <li>{t('claim.guest_step2')}</li>
+              <li>{t('claim.guest_step3')}</li>
+            </ol>
+            <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
+              <Link href="/login" className="btn btn-secondary" style={{ flex: 1, textAlign: 'center' }}>{t('claim.guest_login')}</Link>
+              <Link href="/register" className="btn btn-primary" style={{ flex: 2, textAlign: 'center' }}>{t('claim.guest_signup')}</Link>
+            </div>
+          </div>
+        ) : done ? (
           <div style={{ textAlign: 'center', padding: 'var(--space-4) 0' }}>
             <h3 style={{ marginBottom: 8 }}>{t('claim.done_title')}</h3>
             <p style={{ color: 'var(--color-text-secondary)', lineHeight: 1.6, marginBottom: 16 }}>{t('claim.done_desc')}</p>
@@ -94,6 +112,9 @@ function ClaimModal({ workshop, onClose }: { workshop: Workshop; onClose: () => 
             <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
               <strong>{studioName}</strong><br />{t('claim.desc')}
             </p>
+            {user?.role === 'member' && (
+              <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--color-text-muted)', lineHeight: 1.5 }}>{t('claim.member_note')}</p>
+            )}
             <div className="form-group">
               <label className="form-label" htmlFor="claim-name">{t('claim.name')}</label>
               <input id="claim-name" className="form-input" value={name} maxLength={50} onChange={(e) => setName(e.target.value)} />

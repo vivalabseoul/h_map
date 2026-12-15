@@ -322,7 +322,15 @@
     "err_email": "Please enter a valid email.",
     "err_send": "The request could not be sent. Please try again later.",
     "done_title": "Request received",
-    "done_desc": "We will contact you at your email after checking."
+    "done_desc": "We will contact you at your email after checking.",
+    "guest_title": "Claiming a studio needs a verified account",
+    "guest_desc": "To manage the studio page and its classes yourself, please create an account and get verified first.",
+    "guest_step1": "Sign up, choose \"{role}\" and attach your business card",
+    "guest_step2": "Wait for our approval",
+    "guest_step3": "Sign in, open this studio page again and press \"Claim this studio\"",
+    "guest_signup": "Sign up",
+    "guest_login": "Sign in",
+    "member_note": "Your account is not verified as a creator yet. We will upgrade it after checking your request."
   },
   "workshop_request": {
     "title": "Want to visit this studio?",

@@ -322,7 +322,15 @@
     "err_email": "请输入有效的邮箱。",
     "err_send": "提交失败，请稍后再试。",
     "done_title": "申请已收到",
-    "done_desc": "核实后会通过邮箱与您联系。"
+    "done_desc": "核实后会通过邮箱与您联系。",
+    "guest_title": "接管工坊需要先通过认证",
+    "guest_desc": "想自行管理工坊信息和课程，请先注册账号并通过认证。",
+    "guest_step1": "注册时选择“{role}”并上传名片",
+    "guest_step2": "等待管理员审核",
+    "guest_step3": "审核通过后登录，回到本工坊页面点击“申请接管工坊”",
+    "guest_signup": "注册",
+    "guest_login": "登录",
+    "member_note": "您的账号尚未通过讲师认证。我们确认申请后会为您变更为讲师账号。"
   },
   "workshop_request": {
     "title": "想去这家工作室体验吗？",
