@@ -682,6 +682,26 @@ export async function getBookingsByInstructor(instructorId: string): Promise<Boo
   });
 }
 
+/** Every booking of every studio, newest first. Only admins get them all (the database filters for everyone else). */
+export async function getAllBookings(): Promise<Booking[]> {
+  if (!supabase || !isSupabaseConfigured) return demoBookings;
+  const { data, error } = await supabase.from('bookings')
+    .select('*, courses(title, workshops(name))')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+
+  return (data || []).map(d => {
+    const b = mapBooking(d);
+    const course = Array.isArray(d.courses) ? d.courses[0] : d.courses;
+    if (course) {
+      b.courseTitle = course.title;
+      const workshop = Array.isArray(course.workshops) ? course.workshops[0] : course.workshops;
+      if (workshop) b.workshopName = workshop.name;
+    }
+    return b;
+  });
+}
+
 export async function getBookingsByCourse(courseId: string): Promise<Booking[]> {
   if (!supabase || !isSupabaseConfigured) return [];
   const { data } = await supabase.from('bookings').select('*').eq('course_id', courseId);
