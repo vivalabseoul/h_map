@@ -37,7 +37,19 @@ export default function PrivacyPage() {
 
       <section style={{ marginBottom: '24px' }}>
         <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--color-text-primary)', marginBottom: '8px' }}>
-          3. 개인정보의 보유 및 파기
+          3. 개인정보의 제공
+        </h3>
+        <p>
+          클래스를 예약하시면 예약 확인과 안내 연락을 위해 예약자의 이름, 이메일 주소, 연락처, 예약 내용(일시·인원)이 예약하신 공방(담당 강사)에게 제공되며, 해당 예약의 응대 목적으로만 사용됩니다.
+        </p>
+        <p lang="en" style={{ marginTop: '10px' }}>
+          When you book a class, your name, email address, phone number and booking details (date, time, number of participants) are shared with the studio (instructor) you booked, only to confirm and handle that booking.
+        </p>
+      </section>
+
+      <section style={{ marginBottom: '24px' }}>
+        <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--color-text-primary)', marginBottom: '8px' }}>
+          4. 개인정보의 보유 및 파기
         </h3>
         <p>
           회원 탈퇴 요청 시 수집된 개인정보는 즉시 지체 없이 파기하며, 관계 법령에 따라 보존 의무가 있는 경우 정해진 기간 동안 안전하게 분리 보관됩니다.
@@ -46,7 +58,7 @@ export default function PrivacyPage() {
 
       <section>
         <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--color-text-primary)', marginBottom: '8px' }}>
-          4. 개인정보 관련 문의 및 담당자
+          5. 개인정보 관련 문의 및 담당자
         </h3>
         <p>
           개인정보 보호 관련 문의 사항은 <a href="mailto:vivalabseoul@gmail.com" style={{ color: 'var(--color-accent)', fontWeight: 600 }}>vivalabseoul@gmail.com</a> 으로 연락 주시면 신속하게 답변드리겠습니다.
