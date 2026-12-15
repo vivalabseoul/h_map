@@ -665,9 +665,21 @@ export async function getBookingsByInstructor(instructorId: string): Promise<Boo
     .select('*, courses!inner(instructor_id, title, workshops(name))')
     .eq('courses.instructor_id', instructorId)
     .order('created_at', { ascending: false });
-    
+
+  // Instructors cannot read other users' rows, so the emails come from a function limited to their own classes
+  // (scripts/booking_contact_email.sql)
+  const emails = new Map<string, string>();
+  if (data && data.length > 0) {
+    const { data: rows, error } = await supabase.rpc('booking_contact_emails');
+    if (error) console.warn('Could not load the emails of the bookings', error.message);
+    for (const row of (rows || []) as { booking_id: string; email: string | null }[]) {
+      if (row.email) emails.set(row.booking_id, row.email);
+    }
+  }
+
   return (data || []).map(d => {
     const b = mapBooking(d);
+    b.userEmail = emails.get(String(d.id));
     if (d.courses) {
       const cData = Array.isArray(d.courses) ? d.courses[0] : d.courses;
       if (cData) {

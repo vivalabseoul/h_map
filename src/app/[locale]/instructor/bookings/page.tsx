@@ -155,6 +155,13 @@ export default function InstructorBookingsPage() {
                   </td>
                   <td>
                     <div style={{ fontSize: 'var(--font-size-sm)', fontWeight: 500 }}>{b.userName || '알 수 없음'}</div>
+                    <div style={{ fontSize: 'var(--font-size-sm)', fontWeight: 600, marginTop: '2px', wordBreak: 'break-all' }}>
+                      {b.userEmail ? (
+                        <a href={`mailto:${b.userEmail}`} style={{ color: 'var(--color-primary)' }}>{b.userEmail}</a>
+                      ) : (
+                        <span style={{ color: 'var(--color-text-muted)' }}>이메일 확인 불가</span>
+                      )}
+                    </div>
                     <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
                       연락처: {b.userPhone || '미기재'}
                     </div>
