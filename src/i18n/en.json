@@ -125,7 +125,7 @@
     "name_label": "Name",
     "name_placeholder": "John Doe",
     "phone_label": "Phone Number",
-    "phone_placeholder": "123-456-7890",
+    "phone_placeholder": "+1 555 123 4567 (with country code)",
     "apply": "Apply",
     "cancel": "Cancel",
     "alert_day_invalid": "This day is not available. Please choose another date.",

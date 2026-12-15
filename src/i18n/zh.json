@@ -125,7 +125,7 @@
     "name_label": "姓名",
     "name_placeholder": "张三",
     "phone_label": "电话号码",
-    "phone_placeholder": "138-0000-0000",
+    "phone_placeholder": "+86 138 0000 0000（含国家区号）",
     "apply": "申请预订",
     "cancel": "取消",
     "alert_day_invalid": "该星期不开放。请选择其他日期。",

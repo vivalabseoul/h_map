@@ -20,6 +20,7 @@ DECLARE
   raw_name   text;
   studio     text := '';
   class_name text := '';
+  email      text;
 BEGIN
   BEGIN
     SELECT * INTO c FROM public.courses WHERE id = NEW.course_id;
@@ -33,12 +34,16 @@ BEGIN
       END;
     END IF;
 
+    -- 해외 고객이 많아 연락은 이메일이 기본
+    SELECT u.email INTO email FROM public.users u WHERE u.id = NEW.user_id;
+
     INSERT INTO public.notifications (user_id, title, message, link_url, is_read)
     SELECT u.id,
            '[새 예약] ' || studio,
            COALESCE(NEW.user_name, '회원') || '님 · ' || class_name || ' · '
              || COALESCE(NEW.selected_date::text, '') || ' ' || COALESCE(left(NEW.selected_time::text, 5), '')
-             || ' (' || COALESCE(NEW.participants, 1) || '명)',
+             || ' (' || COALESCE(NEW.participants, 1) || '명)'
+             || COALESCE(' · ' || email, ''),
            '/admin/bookings',
            false
     FROM public.users u

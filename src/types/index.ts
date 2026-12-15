@@ -156,6 +156,8 @@ export interface Booking {
   userId: string;
   userName?: string;
   userPhone?: string;
+  /** Filled for the operators' overview only (from the member's account) */
+  userEmail?: string;
   status: BookingStatus;
   selectedDate: string;
   selectedTime: string;

@@ -47,7 +47,7 @@ export default function AdminBookingsPage() {
     return bookings.filter((b) => {
       if (status !== 'all' && b.status !== status) return false;
       if (!q) return true;
-      return [text(b.workshopName), text(b.courseTitle), b.userName, b.userPhone]
+      return [text(b.workshopName), text(b.courseTitle), b.userName, b.userEmail, b.userPhone]
         .some((v) => (v || '').toLowerCase().includes(q));
     });
   }, [bookings, status, query]);
@@ -82,7 +82,7 @@ export default function AdminBookingsPage() {
         <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)' }} />
         <input
           type="text" className="form-input" style={{ paddingLeft: '36px', width: '100%' }}
-          placeholder="공방, 클래스, 신청자, 연락처 검색"
+          placeholder="공방, 클래스, 신청자, 이메일, 전화번호 검색"
           value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }}
         />
       </div>
@@ -93,7 +93,7 @@ export default function AdminBookingsPage() {
             <tr>
               <th>공방</th>
               <th>클래스</th>
-              <th>신청자 (연락처)</th>
+              <th>신청자 (이메일)</th>
               <th>수강 일시</th>
               <th style={{ textAlign: 'center' }}>인원</th>
               <th>상태</th>
@@ -107,11 +107,15 @@ export default function AdminBookingsPage() {
                 <td>{text(b.courseTitle)}</td>
                 <td>
                   {b.userName || '-'}
-                  {b.userPhone && (
-                    <div style={{ fontSize: '0.8rem' }}>
-                      <a href={`tel:${b.userPhone}`} style={{ color: 'var(--color-primary)' }}>{b.userPhone}</a>
-                    </div>
-                  )}
+                  <div style={{ fontWeight: 600, wordBreak: 'break-all' }}>
+                    {b.userEmail ? (
+                      <a href={`mailto:${b.userEmail}`} style={{ color: 'var(--color-primary)' }}>{b.userEmail}</a>
+                    ) : (
+                      <span style={{ color: 'var(--color-text-muted)', fontWeight: 400 }}>이메일 없음</span>
+                    )}
+                  </div>
+                  {/* shown as plain text: the number may be a foreign one that cannot be dialled from here */}
+                  {b.userPhone && <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>{b.userPhone}</div>}
                 </td>
                 <td>{[b.selectedDate, b.selectedTime].filter(Boolean).join(' ') || '-'}</td>
                 <td style={{ textAlign: 'center' }}>{b.participants}</td>

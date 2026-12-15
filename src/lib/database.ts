@@ -690,8 +690,18 @@ export async function getAllBookings(): Promise<Booking[]> {
     .order('created_at', { ascending: false });
   if (error) throw error;
 
+  // Customers are mostly from abroad, so the email of their account matters more than the phone number
+  const userIds = [...new Set((data || []).map(d => d.user_id).filter(Boolean))];
+  const emails = new Map<string, string>();
+  if (userIds.length > 0) {
+    const { data: users, error: usersError } = await supabase.from('users').select('id, email').in('id', userIds);
+    if (usersError) console.warn('Could not load the emails of the bookings', usersError.message);
+    for (const u of users || []) emails.set(u.id, u.email);
+  }
+
   return (data || []).map(d => {
     const b = mapBooking(d);
+    b.userEmail = emails.get(d.user_id) || undefined;
     const course = Array.isArray(d.courses) ? d.courses[0] : d.courses;
     if (course) {
       b.courseTitle = course.title;

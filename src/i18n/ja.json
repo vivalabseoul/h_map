@@ -125,7 +125,7 @@
     "name_label": "お名前",
     "name_placeholder": "山田 太郎",
     "phone_label": "電話番号",
-    "phone_placeholder": "090-0000-0000",
+    "phone_placeholder": "+81 90 0000 0000（国番号から）",
     "apply": "予約する",
     "cancel": "キャンセル",
     "alert_day_invalid": "この曜日はご利用いただけません。別の日付を選択してください。",
