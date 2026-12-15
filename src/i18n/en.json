@@ -23,6 +23,8 @@
     "list_empty": "No studio or festival matches."
   },
   "auth": {
+    "check_email_title": "Check your email",
+    "check_email_desc": "We sent a confirmation email to the address below. Open the link in it to finish signing up.",
     "login_title": "Welcome Back",
     "login_subtitle": "Sign in to discover handmade studios around the world",
     "register_title": "Join Our Community",
@@ -110,6 +112,8 @@
     "no_reviews": "No reviews yet. Be the first!"
   },
   "booking": {
+    "err_phone": "Please check your phone number: 7 to 15 digits, with + only at the start.",
+    "session_expired": "Your login has expired. Please log in again.",
     "title_default": "Class Booking",
     "address": "Address",
     "schedule": "Schedule",

@@ -615,6 +615,23 @@ export async function bookCourse(
   if (error) throw new Error(error.message || 'BOOKING_FAILED');
   return data as { id: string; status: string };
 }
+/**
+ * Remembers the language the member is using, so that booking notifications are written in it.
+ * Changes only that column of their own row, and never gets in the way of the booking itself.
+ */
+export async function saveMyLocale(locale: string): Promise<void> {
+  if (!supabase || !isSupabaseConfigured || !['ko', 'en', 'ja', 'zh'].includes(locale)) return;
+  try {
+    const { data } = await supabase.auth.getSession();
+    const id = data.session?.user.id;
+    if (!id) return;
+    const { error } = await supabase.from('users').update({ preferred_locale: locale }).eq('id', id);
+    if (error) console.warn('Could not save the language', error.message);
+  } catch (err) {
+    console.warn('Could not save the language', err);
+  }
+}
+
 /** A member cancels their own booking (pending or confirmed) through the `cancel_booking` database function. */
 export async function cancelBooking(bookingId: string): Promise<void> {
   if (!supabase) throw new Error('Supabase not configured');

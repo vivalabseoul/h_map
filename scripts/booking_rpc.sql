@@ -70,7 +70,10 @@ BEGIN
   p_name := btrim(COALESCE(p_name, ''));
   p_phone := btrim(COALESCE(p_phone, ''));
   IF char_length(p_name) < 1 OR char_length(p_name) > 50
-     OR char_length(p_phone) < 5 OR char_length(p_phone) > 30
+     -- 연락처: +는 맨 앞에만, 숫자 7~15자리 (src/lib/phone.ts 와 같은 기준)
+     OR char_length(p_phone) > 30
+     OR p_phone !~ '^\+?[0-9 ()-]+$'
+     OR char_length(regexp_replace(p_phone, '[^0-9]', '', 'g')) NOT BETWEEN 7 AND 15
      OR p_date !~ '^\d{4}-\d{2}-\d{2}$'
      OR p_time !~ '^\d{2}:\d{2}$' THEN
     RAISE EXCEPTION 'INVALID_INPUT';

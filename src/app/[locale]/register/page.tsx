@@ -7,6 +7,8 @@ import { Mail, Lock, Eye, EyeOff, User, Palette, Store } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { EMAIL_EXISTS } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
+import { takeReturnPath } from '@/lib/returnPath';
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -25,6 +27,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [agreePrivacy, setAgreePrivacy] = useState(false);
+  const [checkEmail, setCheckEmail] = useState(false);
 
   const resizeImage = (file: File): Promise<File> => {
     return new Promise((resolve) => {
@@ -126,7 +129,15 @@ export default function RegisterPage() {
       if (role !== 'member') {
         alert('회원가입이 완료되었습니다. 관리자 승인 후 등급이 변경됩니다.');
       }
-      router.push('/');
+      // With email confirmation on there is no session yet: say so instead of dropping them on the home page
+      const session = supabase ? (await supabase.auth.getSession()).data.session : null;
+      if (!session) {
+        setCheckEmail(true);
+        return;
+      }
+      const back = takeReturnPath();
+      if (back) window.location.assign(back);
+      else router.push('/');
     } catch (err: unknown) {
       const authErr = err as { message?: string };
       if (authErr.message === EMAIL_EXISTS) {
@@ -184,6 +195,13 @@ export default function RegisterPage() {
           </p>
         </div>
 
+        {checkEmail ? (
+          <div role="status" style={{ textAlign: 'center', marginBottom: 'var(--space-6)' }}>
+            <h2 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 700, marginBottom: 'var(--space-3)' }}>{t('auth.check_email_title')}</h2>
+            <p style={{ color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>{t('auth.check_email_desc')}</p>
+            <p style={{ marginTop: 'var(--space-3)', fontWeight: 600, wordBreak: 'break-all' }}>{email}</p>
+          </div>
+        ) : (
         <form onSubmit={handleRegister}>
           {error && (
             <div style={{
@@ -414,6 +432,7 @@ export default function RegisterPage() {
             {loading ? '...' : t('auth.sign_up_email')}
           </button>
         </form>
+        )}
 
         <p style={{
           textAlign: 'center', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)',

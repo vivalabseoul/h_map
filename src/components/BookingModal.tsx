@@ -1,12 +1,14 @@
 'use client';
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { MapPin, Calendar, Clock, X, CheckCircle2 } from 'lucide-react';
 import type { Course, Workshop } from '@/types';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
 import { useModalHistory } from '@/hooks/useModalHistory';
-import { getWorkshopById, getBookedParticipants, bookCourse } from '@/lib/database';
+import { getWorkshopById, getBookedParticipants, bookCourse, saveMyLocale } from '@/lib/database';
+import { saveReturnPath } from '@/lib/returnPath';
+import { isValidPhone } from '@/lib/phone';
 import { todayKst } from '@/lib/eventStatus';
 import BookingCourseSuggestion from './course/BookingCourseSuggestion';
 import BookingCompleteAd from './ads/BookingCompleteAd';
@@ -61,6 +63,26 @@ export default function BookingModal({ course, onClose }: BookingModalProps) {
   };
   useModalHistory(true, handleClose);
 
+  // Booking is for members. Remember this class, then sign in; CourseCard reopens the form on the way back.
+  const goLogin = useCallback((replace: boolean) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('book', course.id);
+    saveReturnPath(url.pathname + url.search);
+    const login = `/${locale}/login`;
+    if (replace) window.location.replace(login);
+    else window.location.assign(login);
+  }, [course.id, locale]);
+
+  // A visitor goes straight to the login page. Someone whose login ran out while the form was open is told first.
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const wasSignedIn = useRef(false);
+  useEffect(() => {
+    if (authLoading) return;
+    if (user) wasSignedIn.current = true;
+    else if (wasSignedIn.current) setSessionExpired(true);
+    else goLogin(true);
+  }, [authLoading, user, goLogin]);
+
   useEffect(() => {
     if (course.workshopId) getWorkshopById(course.workshopId).then(setWorkshop);
   }, [course.workshopId]);
@@ -110,13 +132,20 @@ export default function BookingModal({ course, onClose }: BookingModalProps) {
     if (!selectedDate || !selectedTime) return setError(t('booking.alert_select_all'));
     if (!userName.trim()) return setError(t('booking.alert_name'));
     if (!userPhone.trim()) return setError(t('booking.alert_phone'));
+    if (!isValidPhone(userPhone)) return setError(t('booking.err_phone'));
 
     setSubmitting(true);
+    void saveMyLocale(locale);
     try {
       const res = await bookCourse(course.id, selectedDate, selectedTime, participants, userPhone.trim(), userName.trim());
       setResult(res);
     } catch (err) {
       const code = err instanceof Error ? err.message : '';
+      // An expired login reaches the database as a visitor, or with a token it refuses
+      if (code === 'LOGIN_REQUIRED' || /permission denied for function|JWT/i.test(code)) {
+        setSessionExpired(true);
+        return;
+      }
       if (!ERROR_KEYS[code]) console.error('book_course failed:', err);
       // Known failures get a friendly message; anything unexpected also shows a short reason so it can be reported
       setError(ERROR_KEYS[code] ? t(ERROR_KEYS[code]) : `${t('booking.alert_booking_error')}${code ? ` (${code.slice(0, 120)})` : ''}`);
@@ -168,14 +197,14 @@ export default function BookingModal({ course, onClose }: BookingModalProps) {
     }
 
     // ------------------------------------------------------------ login needed
-    if (!authLoading && !user) {
+    if (sessionExpired || (!authLoading && !user)) {
       return (
         <div style={{ textAlign: 'center', padding: 'var(--space-6) 0' }}>
           <h3 style={{ marginBottom: 'var(--space-2)' }}>{t('booking.login_required')}</h3>
-          <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-6)' }}>{t('booking.login_required_desc')}</p>
+          <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-6)' }}>{t(sessionExpired ? 'booking.session_expired' : 'booking.login_required_desc')}</p>
           <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
             <button className="btn btn-secondary" style={{ flex: 1 }} onClick={onClose}>{t('booking.cancel')}</button>
-            <button className="btn btn-primary" style={{ flex: 2 }} onClick={() => goTo('/login')}>
+            <button className="btn btn-primary" style={{ flex: 2 }} onClick={() => goLogin(false)}>
               {t('booking.login_button')}
             </button>
           </div>

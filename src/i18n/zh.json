@@ -23,6 +23,8 @@
     "list_empty": "没有符合条件的工坊或庆典。"
   },
   "auth": {
+    "check_email_title": "请查看邮箱",
+    "check_email_desc": "我们已向以下邮箱发送验证邮件。点击邮件中的链接即可完成注册。",
     "login_title": "欢迎回来",
     "login_subtitle": "登录以发现世界各地的手工艺工坊",
     "register_title": "加入我们的社区",
@@ -110,6 +112,8 @@
     "no_reviews": "暂无评论。来做第一个评论的人吧！"
   },
   "booking": {
+    "err_phone": "请检查电话号码：7至15位数字，+只能放在开头。",
+    "session_expired": "登录已过期，请重新登录。",
     "title_default": "课程预订",
     "address": "地址",
     "schedule": "日程",

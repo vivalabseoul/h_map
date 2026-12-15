@@ -9,6 +9,7 @@ import Footer from '@/components/Footer';
 import NoticePopup from '@/components/NoticePopup';
 import MobileBackHandler from '@/components/MobileBackHandler';
 import PushRegistrar from '@/components/PushRegistrar';
+import ResumeAfterLogin from '@/components/ResumeAfterLogin';
 import ScrollToTop from '@/components/ScrollToTop';
 import PageViewTracker from '@/components/PageViewTracker';
 
@@ -142,6 +143,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                 <NoticePopup />
                 <MobileBackHandler />
                 <PushRegistrar />
+                <ResumeAfterLogin />
                 <PageViewTracker />
               </div>
             </FilterProvider>

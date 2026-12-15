@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { Clock, DollarSign, Users, Calendar } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { formatPrice } from '@/lib/utils';
@@ -23,6 +23,18 @@ export default function CourseCard({ course, region }: CourseCardProps) {
   const [showModal, setShowModal] = useState(false);
   const [showBooking, setShowBooking] = useState(false);
   const canBook = isCourseBookable(course);
+
+  // Back from signing in ("?book=<course id>"): open the booking form again, if the class still takes bookings
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!canBook || url.searchParams.get('book') !== course.id) return;
+    const timer = setTimeout(() => {
+      url.searchParams.delete('book');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+      setShowBooking(true);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [course.id, canBook]);
 
   const handleViewDetails = () => {
     setShowModal(true);

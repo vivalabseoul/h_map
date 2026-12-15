@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { takeReturnPath } from '@/lib/returnPath';
 
 export default function LoginPage() {
   const { signInGoogle, signInEmail } = useAuth();
@@ -24,7 +25,9 @@ export default function LoginPage() {
     setError('');
     try {
       await signInEmail(email, password);
-      router.push('/');
+      const back = takeReturnPath();
+      if (back) window.location.assign(back);
+      else router.push('/');
     } catch (err: unknown) {
       const authErr = err as { message?: string };
       if (authErr.message?.includes('Invalid login credentials')) {
