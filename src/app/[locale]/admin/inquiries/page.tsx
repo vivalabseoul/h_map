@@ -5,11 +5,14 @@ import { getInquiries, updateInquiryReply } from '@/lib/database';
 import { buildReplyMailto } from '@/lib/inquiryReply';
 import type { Inquiry } from '@/types';
 
+const PER_PAGE = 10;
+
 export default function AdminInquiriesPage() {
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     getInquiries().then(setInquiries);
@@ -51,6 +54,16 @@ export default function AdminInquiriesPage() {
     return titleMatch || contentMatch || userMatch || categoryMatch;
   });
 
+  const totalPages = Math.max(1, Math.ceil(filteredInquiries.length / PER_PAGE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = filteredInquiries.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
+  const goTo = (next: number) => {
+    setPage(next);
+    // the opened row and its half-written reply belong to the page being left
+    setSelectedId(null);
+    setReplyText('');
+  };
+
   return (
     <div>
       <div className="page-header">
@@ -71,7 +84,7 @@ export default function AdminInquiriesPage() {
             type="text" className="form-input"
             style={{ paddingLeft: '36px', width: '100%' }}
             placeholder="Search by title, content, author..."
-            value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+            value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); goTo(1); }}
           />
         </div>
       </div>
@@ -89,7 +102,7 @@ export default function AdminInquiriesPage() {
             </tr>
           </thead>
           <tbody>
-            {filteredInquiries.map((inq) => (
+            {pageItems.map((inq) => (
               <React.Fragment key={inq.id}>
                 <tr>
                   <td><span className="badge badge-info">{categoryLabel(inq.category)}</span></td>
@@ -176,6 +189,20 @@ export default function AdminInquiriesPage() {
           </tbody>
         </table>
       </div>
+
+      {totalPages > 1 && (
+        <nav aria-label="페이지 이동" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
+          <button type="button" className="btn btn-sm btn-secondary" disabled={currentPage === 1} onClick={() => goTo(currentPage - 1)}>
+            이전
+          </button>
+          <span style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>
+            {currentPage} / {totalPages} 페이지
+          </span>
+          <button type="button" className="btn btn-sm btn-secondary" disabled={currentPage === totalPages} onClick={() => goTo(currentPage + 1)}>
+            다음
+          </button>
+        </nav>
+      )}
     </div>
   );
 }
