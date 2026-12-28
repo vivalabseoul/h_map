@@ -7,6 +7,7 @@ import { makeWorkshopSlug } from './slug';
 import { normalizeVisitorId } from './visitorId';
 import { daysBetween, fetchAllRows, groupPageViewsByDay, kstDayOf, kstRange } from './dailyStats';
 import { todayKst } from './eventStatus';
+import { isBotBrowser } from './botCheck';
 import type {
   Workshop,
   Course,
@@ -312,6 +313,7 @@ export async function deleteWorkshop(id: string): Promise<void> {
 }
 
 export async function incrementWorkshopLinkClick(workshopId: string, linkType: string): Promise<void> {
+  if (isBotBrowser()) return;
   // Deduplicate internal map_pin and list_item clicks within the same session
   if (typeof window !== 'undefined' && (linkType === 'map_pin' || linkType === 'list_item')) {
     const sessionKey = `clk_${workshopId}_${linkType}`;
@@ -410,7 +412,7 @@ function getOrCreateVisitorId(): string {
  * Records a page view against the real page_views table (site-wide, or scoped to a workshop).
  */
 export async function recordPageView(path: string, workshopId?: string): Promise<void> {
-  if (typeof window === 'undefined' || !supabase || !isSupabaseConfigured) return;
+  if (typeof window === 'undefined' || !supabase || !isSupabaseConfigured || isBotBrowser()) return;
   const visitorId = getOrCreateVisitorId();
   await supabase.from('page_views').insert({
     path,
