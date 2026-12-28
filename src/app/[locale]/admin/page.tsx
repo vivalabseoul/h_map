@@ -8,6 +8,7 @@ import type { ClickTrendItem, ClicksByTypeItem, VisitorTrendItem } from '@/lib/d
 import Toast from '@/components/Toast';
 import { useLanguage } from '@/context/LanguageContext';
 import { RANKING_ORDER_FIXED_ON } from '@/lib/rankingNotice';
+import { todayKst } from '@/lib/eventStatus';
 const ITEMS_PER_PAGE = 10;
 
 export default function AdminDashboard() {
@@ -68,11 +69,9 @@ export default function AdminDashboard() {
     }
 
     async function loadAnalytics() {
-      const end = new Date();
-      const start = new Date();
-      start.setDate(end.getDate() - 7);
-      const startStr = start.toISOString().split('T')[0];
-      const endStr = end.toISOString().split('T')[0];
+      // Korea days, the last 7 days and today
+      const endStr = todayKst();
+      const startStr = new Date(Date.parse(`${endStr}T00:00:00Z`) - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
       const [trends, byType, total, visitorTrends] = await Promise.all([
         getClickTrends(startStr, endStr),

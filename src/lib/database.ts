@@ -5,6 +5,8 @@ import { cache } from 'react';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { makeWorkshopSlug } from './slug';
 import { normalizeVisitorId } from './visitorId';
+import { daysBetween, fetchAllRows, groupPageViewsByDay, kstDayOf, kstRange } from './dailyStats';
+import { todayKst } from './eventStatus';
 import type {
   Workshop,
   Course,
@@ -424,43 +426,22 @@ export interface VisitorTrendItem {
   uv: number;
 }
 
-function groupPageViewsByDay(
-  rows: { created_at: string; visitor_id: string }[],
-  startDate: string,
-  endDate: string
-): VisitorTrendItem[] {
-  const grouped: Record<string, { pv: number; visitors: Set<string> }> = {};
-  const start = new Date(startDate);
-  const end = new Date(endDate);
-  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-    grouped[d.toISOString().split('T')[0]] = { pv: 0, visitors: new Set() };
-  }
-  for (const row of rows) {
-    const dateKey = new Date(row.created_at).toISOString().split('T')[0];
-    if (!grouped[dateKey]) grouped[dateKey] = { pv: 0, visitors: new Set() };
-    grouped[dateKey].pv += 1;
-    grouped[dateKey].visitors.add(row.visitor_id);
-  }
-  return Object.entries(grouped)
-    .sort(([a], [b]) => b.localeCompare(a))
-    .map(([date, v]) => ({
-      date,
-      label: `${date.slice(5, 7)}/${date.slice(8, 10)}`,
-      pv: v.pv,
-      uv: v.visitors.size,
-    }));
-}
-
 /**
  * Fetch site-wide daily PV/UV trend from the page_views table.
  */
 export async function getVisitorTrends(startDate: string, endDate: string): Promise<VisitorTrendItem[]> {
   if (!supabase || !isSupabaseConfigured) return [];
-  const { data, error } = await supabase
-    .from('page_views')
-    .select('created_at, visitor_id')
-    .gte('created_at', `${startDate}T00:00:00`)
-    .lte('created_at', `${endDate}T23:59:59`);
+  const range = kstRange(startDate, endDate);
+  const { data, error } = await fetchAllRows<{ created_at: string; visitor_id: string }>((from, to) =>
+    supabase!
+      .from('page_views')
+      .select('created_at, visitor_id')
+      .gte('created_at', range.from)
+      .lte('created_at', range.to)
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to),
+  );
 
   if (error || !data) {
     console.warn('Failed to fetch visitor trends:', error);
@@ -470,7 +451,7 @@ export async function getVisitorTrends(startDate: string, endDate: string): Prom
 }
 
 export async function getDailyVisitorStats(): Promise<{ todayPV: number; todayUV: number }> {
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayKst();
   const trends = await getVisitorTrends(today, today);
   const todayStats = trends[0];
   return { todayPV: todayStats?.pv || 0, todayUV: todayStats?.uv || 0 };
@@ -486,12 +467,18 @@ export async function getWorkshopVisitorStats(
 ): Promise<Record<string, { pv: number; uv: number }>> {
   if (!supabase || !isSupabaseConfigured || workshopIds.length === 0) return {};
 
-  const { data, error } = await supabase
-    .from('page_views')
-    .select('workshop_id, visitor_id')
-    .in('workshop_id', workshopIds)
-    .gte('created_at', `${startDate}T00:00:00`)
-    .lte('created_at', `${endDate}T23:59:59`);
+  const range = kstRange(startDate, endDate);
+  const { data, error } = await fetchAllRows<{ workshop_id: string | null; visitor_id: string }>((from, to) =>
+    supabase!
+      .from('page_views')
+      .select('workshop_id, visitor_id')
+      .in('workshop_id', workshopIds)
+      .gte('created_at', range.from)
+      .lte('created_at', range.to)
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to),
+  );
 
   if (error || !data) {
     console.warn('Failed to fetch workshop visitor stats:', error);
@@ -1230,12 +1217,17 @@ export async function getClickTrends(startDate: string, endDate: string): Promis
     return generateDemoTrends(startDate, endDate);
   }
 
-  const { data, error } = await supabase
-    .from('workshop_clicks')
-    .select('link_type, created_at')
-    .gte('created_at', `${startDate}T00:00:00`)
-    .lte('created_at', `${endDate}T23:59:59`)
-    .order('created_at', { ascending: true });
+  const range = kstRange(startDate, endDate);
+  const { data, error } = await fetchAllRows<{ link_type: string; created_at: string }>((from, to) =>
+    supabase!
+      .from('workshop_clicks')
+      .select('link_type, created_at')
+      .gte('created_at', range.from)
+      .lte('created_at', range.to)
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to),
+  );
 
   if (error || !data) {
     console.warn('Failed to fetch click trends:', error);
@@ -1243,18 +1235,13 @@ export async function getClickTrends(startDate: string, endDate: string): Promis
   }
 
   const grouped: Record<string, { total: number; mapPin: number; list: number; external: number }> = {};
-  const start = new Date(startDate);
-  const end = new Date(endDate);
-  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-    const key = d.toISOString().split('T')[0];
+  for (const key of daysBetween(startDate, endDate)) {
     grouped[key] = { total: 0, mapPin: 0, list: 0, external: 0 };
   }
 
   for (const row of data) {
-    const dateKey = new Date(row.created_at).toISOString().split('T')[0];
-    if (!grouped[dateKey]) {
-      grouped[dateKey] = { total: 0, mapPin: 0, list: 0, external: 0 };
-    }
+    const dateKey = kstDayOf(row.created_at);
+    if (!grouped[dateKey]) continue;
     grouped[dateKey].total += 1;
     if (row.link_type === 'map_pin') grouped[dateKey].mapPin += 1;
     else if (row.link_type === 'list_item') grouped[dateKey].list += 1;
@@ -1281,11 +1268,17 @@ export async function getClicksByType(startDate: string, endDate: string): Promi
     return generateDemoClicksByType();
   }
 
-  const { data, error } = await supabase
-    .from('workshop_clicks')
-    .select('link_type')
-    .gte('created_at', `${startDate}T00:00:00`)
-    .lte('created_at', `${endDate}T23:59:59`);
+  const range = kstRange(startDate, endDate);
+  const { data, error } = await fetchAllRows<{ link_type: string }>((from, to) =>
+    supabase!
+      .from('workshop_clicks')
+      .select('link_type')
+      .gte('created_at', range.from)
+      .lte('created_at', range.to)
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to),
+  );
 
   if (error || !data) {
     console.warn('Failed to fetch clicks by type:', error);
@@ -1316,8 +1309,8 @@ export async function getTotalClicks(startDate: string, endDate: string): Promis
   const { count, error } = await supabase
     .from('workshop_clicks')
     .select('*', { count: 'exact', head: true })
-    .gte('created_at', `${startDate}T00:00:00`)
-    .lte('created_at', `${endDate}T23:59:59`);
+    .gte('created_at', kstRange(startDate, endDate).from)
+    .lte('created_at', kstRange(startDate, endDate).to);
 
   if (error) {
     console.warn('Failed to fetch total clicks:', error);
